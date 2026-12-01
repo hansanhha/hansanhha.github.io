@@ -1,7 +1,7 @@
 ---
 layout: sunrise
 prev-link: October
-next-link: 
+next-link: December
 page-name: November - Noeul Park
 page-name-ko: 11월 - 노을공원
 nomiation: Noeul Park

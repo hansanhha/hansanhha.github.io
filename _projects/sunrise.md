@@ -19,7 +19,7 @@ description: 해맞이에 대한 소개
 
 ---
 
-27차례, 22곳
+28차례, 23곳
 
 몽촌토성공원 [2024년 1월](https://hansanhha.github.io/sunrise/2024/January) [2026년 6월](https://hansanhha.github.io/sunrise/2026/June)
 
@@ -64,5 +64,7 @@ description: 해맞이에 대한 소개
 광화문 [2026년 10월](https://hansanhha.github.io/sunrise/2026/October)
 
 노을공원 [2026년 11월](https://hansanhha.github.io/sunrise/2026/November)
+
+이태원 앤틱가구거리 [2026년 12월](https://hansanhha.github.io/sunrise/2026/December)
 
 ---
