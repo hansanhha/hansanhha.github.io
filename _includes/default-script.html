@@ -852,7 +852,10 @@ function configHTMLElements() {
   const hyperlinks = Array.from(document.getElementsByTagName("a"));
   hyperlinks.forEach((link) => {
       if (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple") {
-        link.classList.add("link-simple-layout");
+
+        if (!location.pathname.startsWith("/sunrise")) {
+          link.classList.add("link-simple-layout");
+        }
 
         if (window.matchMedia('(max-width: 960px)').matches || link.id === "go-to-top") {
               return;
