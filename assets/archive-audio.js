@@ -2,6 +2,7 @@ document.addEventListener("DOMContentLoaded", () => {
   const audios = Array.from(document.querySelectorAll("audio.archive-audio"));
   if (audios.length === 0) return;
 
+  const initialDocumentTitle = document.title;
   const language = localStorage.getItem("lang");
   const isKorean = language === "ko";
   /*
@@ -64,6 +65,30 @@ document.addEventListener("DOMContentLoaded", () => {
     icon.setAttribute("aria-hidden", "true");
     playButton.append(icon);
 
+    const repeatButton = document.createElement("button");
+    repeatButton.className = "archive-audio-repeat";
+    repeatButton.type = "button";
+    repeatButton.setAttribute("aria-label", isKorean ? "반복 재생 켜기" : "Enable repeat");
+    repeatButton.setAttribute("aria-pressed", String(audio.loop));
+    repeatButton.setAttribute("aria-controls", audio.id);
+
+    const repeatIcon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    repeatIcon.setAttribute("viewBox", "0 0 24 24");
+    repeatIcon.setAttribute("aria-hidden", "true");
+    const repeatPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    repeatPath.setAttribute(
+      "d",
+      "M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4m14-1v2a4 4 0 0 1-4 4H3"
+    );
+    repeatPath.setAttribute("fill", "none");
+    repeatPath.setAttribute("stroke", "currentColor");
+    repeatPath.setAttribute("stroke-linecap", "round");
+    repeatPath.setAttribute("stroke-linejoin", "round");
+    repeatPath.setAttribute("stroke-width", "1.8");
+    repeatIcon.append(repeatPath);
+    repeatButton.append(repeatIcon);
+    repeatButton.classList.toggle("is-active", audio.loop);
+
     const progress = document.createElement("input");
     progress.className = "archive-audio-progress";
     progress.type = "range";
@@ -95,7 +120,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const controls = document.createElement("div");
     controls.className = "archive-audio-controls";
-    controls.append(playButton, progress, audioTime);
+    controls.append(playButton, repeatButton, progress, audioTime);
     player.append(title, controls, status);
     audio.before(player);
 
@@ -120,6 +145,26 @@ document.addEventListener("DOMContentLoaded", () => {
       duration.textContent = formatTime(audio.duration);
     };
 
+    const updateMediaMetadata = () => {
+      const trackTitle = audio.dataset.audioTitle || title.textContent.trim();
+      const mediaTitle = `${trackTitle} | HANSANHHA`;
+      document.title = mediaTitle;
+
+      if (!("mediaSession" in navigator) || !navigator.mediaSession) return;
+      if (typeof MediaMetadata !== "undefined") {
+        navigator.mediaSession.metadata = new MediaMetadata({ title: mediaTitle });
+      }
+      navigator.mediaSession.playbackState = "playing";
+    };
+
+    const restoreDocumentTitle = () => {
+      if (audios.some((otherAudio) => !otherAudio.paused && !otherAudio.ended)) return;
+      document.title = initialDocumentTitle;
+      if ("mediaSession" in navigator && navigator.mediaSession) {
+        navigator.mediaSession.playbackState = "paused";
+      }
+    };
+
     playButton.addEventListener("click", () => {
       status.textContent = "";
       if (audio.paused) {
@@ -135,6 +180,18 @@ document.addEventListener("DOMContentLoaded", () => {
       } else {
         audio.pause();
       }
+    });
+
+    repeatButton.addEventListener("click", () => {
+      audio.loop = !audio.loop;
+      repeatButton.classList.toggle("is-active", audio.loop);
+      repeatButton.setAttribute("aria-pressed", String(audio.loop));
+      repeatButton.setAttribute(
+        "aria-label",
+        audio.loop
+          ? (isKorean ? "반복 재생 끄기" : "Disable repeat")
+          : (isKorean ? "반복 재생 켜기" : "Enable repeat")
+      );
     });
 
     progress.addEventListener("input", () => {
@@ -153,12 +210,19 @@ document.addEventListener("DOMContentLoaded", () => {
       audios.forEach((otherAudio) => {
         if (otherAudio !== audio) otherAudio.pause();
       });
+      updateMediaMetadata();
       updatePlaybackState();
     });
     audio.addEventListener("timeupdate", updateProgress);
     audio.addEventListener("durationchange", updateProgress);
-    audio.addEventListener("pause", updatePlaybackState);
-    audio.addEventListener("ended", updatePlaybackState);
+    audio.addEventListener("pause", () => {
+      updatePlaybackState();
+      restoreDocumentTitle();
+    });
+    audio.addEventListener("ended", () => {
+      updatePlaybackState();
+      restoreDocumentTitle();
+    });
     audio.addEventListener("error", () => {
       status.textContent = isKorean
         ? "오디오를 불러오지 못했습니다."
