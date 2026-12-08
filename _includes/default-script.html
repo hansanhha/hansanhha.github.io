@@ -1,4 +1,6 @@
 <script>
+document.documentElement.setAttribute("data-html-layout", "{{ page.layout }}");
+
 if (!document.getElementById("not-found")) {
   localStorage.setItem("updateLang", "false");
 }
@@ -227,6 +229,7 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
     const $instagram = document.createElement("a");
     const $rss = document.createElement("a");
     const $aboutBlog = document.createElement("a");
+    const $categories = document.createElement("a");
     $additionalInfoBox.classList.add("utiltiy-box-simple-layout");
     $instagram.textContent = localStorage.getItem("lang") === "ko" ? "인스타그램" : "Instagram";
     $instagram.href = "https://www.instagram.com/hansanhha/";
@@ -243,16 +246,23 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
     $aboutBlog.textContent = localStorage.getItem("lang") === "ko" ? "이 블로그에 대하여" : "About this blog";
     $aboutBlog.href = localStorage.getItem("lang") === "ko" ? window.origin + "/projects/blog" : window.origin + "/projects/en/blog";
     $aboutBlog.style.color = "var(--text-color)";
+    $categories.textContent = localStorage.getItem("lang") === "ko" ? "카테고리" : "Categories";
+    $categories.href = window.origin + "/categories";
+    $categories.style.color = "var(--text-color)";
     $instagram.addEventListener("mouseover", () => displayPageInfoGuideTextContentOnlyDesktop("한산하 인스타그램으로 이동합니다", "Go to the hansanhha Instagram"));
     $rss.addEventListener("mouseover", () => displayPageInfoGuideTextContentOnlyDesktop("RSS 페이지를 새로운 탭에서 엽니다", "Open RSS page in new tab"));
     $aboutBlog.addEventListener("mouseover", () => displayPageInfoGuideTextContentOnlyDesktop("블로그를 소개하는 페이지로 이동합니다", "Go to the Blog Introduction page"));
+    $categories.addEventListener("mouseover", () => displayPageInfoGuideTextContentOnlyDesktop("카테고리 페이지로 이동합니다", "Go to the categories page"));
     $instagram.addEventListener("mouseleave", () => emptyPageInfoGuideTextContent());
     $rss.addEventListener("mouseleave", () => emptyPageInfoGuideTextContent());
     $aboutBlog.addEventListener("mouseleave", () => emptyPageInfoGuideTextContent());
     $aboutBlog.classList.add("hover-font-weight-800");
+    $categories.addEventListener("mouseleave", () => emptyPageInfoGuideTextContent());
+    $categories.classList.add("hover-font-weight-800");
     $additionalInfoBox.appendChild($instagram);
     $additionalInfoBox.appendChild($rss);
     $additionalInfoBox.appendChild($aboutBlog);
+    $additionalInfoBox.appendChild($categories);
     $infoBox.appendChild($additionalInfoBox);
   }
 
@@ -343,7 +353,7 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
     $infoBox.appendChild($indexPageWrapper);
   }
 
-  if (!location.pathname.endsWith("/index.html") && !location.pathname.endsWith("/") && !location.pathname.startsWith("/archive")) {
+  if (!location.pathname.endsWith("/index.html") && !location.pathname.endsWith("/") && !location.pathname.startsWith("/archive") && !location.pathname.startsWith("/categories")) {
     const createDate = document.querySelector('meta[createDate]').getAttribute("createDate");
     const updateDate = document.querySelector('meta[updateDate]').getAttribute("updateDate");
     const locale = localStorage.getItem("lang") === "ko" ? "ko-KR" : "en-US";
@@ -786,6 +796,9 @@ function getPageInfo() {
   const subcategory = document.querySelector('meta[subcategory]').getAttribute("subcategory");
 
   parentIndexName = category;
+  if (!category && location.pathname.replace(/\/$/, "").split("/").length == 2) {
+    parentIndexName = "homepage";
+  }
   if (location.href.endsWith(category + "/") || location.href.endsWith(category + "/index.html")
       || location.href.endsWith(category + "/en/") || location.href.endsWith(category + "/en/index.html")) {
     parentIndexName = "homepage";
@@ -849,11 +862,12 @@ function configHTMLElements() {
     });
   });
 
+  const htmlLayout = document.documentElement.getAttribute("data-html-layout");
   const hyperlinks = Array.from(document.getElementsByTagName("a"));
   hyperlinks.forEach((link) => {
       if (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple") {
 
-        if (!location.pathname.startsWith("/sunrise")) {
+        if (!location.pathname.startsWith("/sunrise") && htmlLayout !== "index") {
           link.classList.add("link-simple-layout");
         }
 
