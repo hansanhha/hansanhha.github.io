@@ -4,10 +4,10 @@ title-name:
 page-name-ko: 이미지
 page-name: Images
 createDate: 2023-12-20
-updateDate: 2026-10-25
+updateDate: 2026-12-09
 tags: objects film room season weeknd paintings henry matisse utagawa ando hiroshige impressionism ukiyoe after hours 사물 영화 계절 그림 공간 위켄드 앙리 마티스 우키요에 우타가와 안도 히로시게 인상주의 봄 여름 가을 겨울
-latest-update-history: A film image has been added. Loving Vincent
-latest-update-history-ko: 한 개의 영화 이미지가 추가되었습니다. 러빙 빈센트
+latest-update-history: An art image has been added.
+latest-update-history-ko: 한 개의 미술 이미지가 추가되었습니다.
 ---
 
 <div style="display: flex; flex-direction: column; gap: 10px;">
@@ -79,6 +79,9 @@ latest-update-history-ko: 한 개의 영화 이미지가 추가되었습니다. 
     <h2 id="paintings"></h2>
     
     <div id="images-paintings-list" class="images-list">
+
+        <img src="./data/couple-walking.jpeg" alt="couple-walking.jpeg">
+
         <img src="./data/bouquet-in-a-theater-box.jpg" alt="bouquet-in-a-theater-box.jpg" data-desc="Title: Bouquet in a theater box \n Artist: Pierre-Auguste Renoir \n Period: Association with Impressionists \n Genre: still life \n Date: c.1871 \n " data-desc-ko="제목: 극장 관람석의 꽃다발 \n 예술가: 피에르 오귀스트 르누아르 \n 시대: 인상주의 \n 장르: 정물화 \n 제작 시기: 1871년 \n ">
         
         <img src="./data/still-life-with-carafe-1892.jpg" alt="still-life-with-carafe-1892.jpg" data-desc="Title: Still Life with Carafe \n Artist: Pierre-Auguste Renoir \n Period: Later Years \n Genre: still life \n Date: c.1892  \n " data-desc-ko="제목: 유리 물병이 있는 정물 \n 예술가: 피에르 오귀스트 르누아르 \n 시대: 인상주의 \n 장르: 정물화 \n 제작 시기: 1892년  \n ">
