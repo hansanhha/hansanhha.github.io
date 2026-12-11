@@ -7,6 +7,7 @@ page-name: Walk Introduction
 page-name-ko: 산책에 대한 소개
 # page-title: 소개
 createDate: 2026-08-15
+updateDate: 2026-12-11
 group: default
 subgroup: default
 description: Walk Introduction
@@ -19,7 +20,7 @@ When there is somewhere I am curious about or want to learn more about, I go the
 
 Start Date: <span id="project-start-date">2026-08-16T05:12:01Z</span>
 
-Status: In Progress
+Status: ~~In Progress~~ Paused (December 11, 2026)
 
 Address: <a href="https://hansanhha.github.io/projects/walk" target="_blank" rel="noopener noreferrer">https://hansanhha.github.io/projects/walk</a>
 

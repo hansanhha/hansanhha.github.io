@@ -7,6 +7,7 @@ page-name: Walk Introduction
 page-name-ko: 산책에 대한 소개
 page-title: 소개
 createDate: 2026-08-15
+updateDate: 2026-12-11
 group: default
 subgroup: default
 description: 프로젝트 산책에 대한 소개
@@ -18,7 +19,7 @@ description: 프로젝트 산책에 대한 소개
 
 시작일시: <span id="project-start-date">2026-08-16T05:12:01Z</span>
 
-상태: 진행 중
+상태: ~~진행 중~~ 일시 중단 (2026년 12월 11일)
 
 주소: <a href="https://hansanhha.github.io/projects/walk" target="_blank" rel="noopener noreferrer">https://hansanhha.github.io/projects/walk</a>
 
