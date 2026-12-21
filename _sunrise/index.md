@@ -7,6 +7,8 @@ title-name: 25 Times, 20 Places
 title-name-ko: 25차례, 20곳
 ---
 
+[Hello, Sunrise](../projects/sunrise)
+
 [2024](./2024)
 
 [2025](./2025)
