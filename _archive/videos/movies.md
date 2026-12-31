@@ -2,7 +2,7 @@
 layout: video
 title-name: 
 prev-link: wave
-next-link: 
+next-link: landscape
 page-name: Movies
 page-name-ko: 영화
 createDate: 2026-10-02
