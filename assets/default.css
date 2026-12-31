@@ -479,6 +479,400 @@ body::-webkit-scrollbar {
   gap: 16px;
 }
 
+.thread-layout-shell {
+  display: grid;
+  grid-template-columns: minmax(160px, 230px) minmax(0, 768px) minmax(190px, 260px);
+  gap: 28px;
+  max-width: 1314px;
+  margin: 0 auto;
+  padding: 0 20px;
+  align-items: start;
+}
+
+.thread-sidebar {
+  position: sticky;
+  top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 20px;
+  font-size: 18px;
+}
+
+.thread-sidebar-settings {
+  top: 20px;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding-top: 20px;
+  padding-bottom: 20px;
+}
+
+.thread-brand-heading {
+  align-self: flex-end;
+  margin: 0;
+  text-align: right;
+}
+
+.thread-sidebar-intro a,
+.thread-option {
+  color: var(--text-color);
+  text-decoration: none;
+}
+
+.thread-layout-shell a,
+.thread-layout-shell a:visited {
+  color: var(--text-color) !important;
+}
+
+.thread-layout-shell a:hover {
+  color: var(--text-color) !important;
+  font-weight: 800;
+}
+
+.thread-sidebar-intro a {
+  display: block;
+  padding: 0;
+  border-radius: 3px;
+  font-size: inherit;
+}
+
+.thread-sidebar-intro {
+  padding-top: 20px;
+}
+
+.thread-sidebar-intro-text {
+  margin: 0;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  text-align: right;
+  white-space: pre-line;
+}
+
+.thread-blog-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-color);
+  font: inherit;
+  line-height: 1.5;
+  text-align: right;
+}
+
+.thread-blog-stat-counts {
+  display: flex;
+  flex-direction: column;
+}
+
+.thread-blog-stat-count {
+  display: block;
+}
+
+.thread-blog-last-update {
+  margin-top: 8px;
+}
+
+.thread-blog-stat-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.thread-blog-stat-years {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.thread-blog-stat-years a[aria-current="true"] {
+  font-weight: 700;
+}
+
+.thread-sidebar-intro a:hover,
+.thread-option:hover,
+.thread-search-button:hover,
+.thread-post-navigation-button:hover {
+  background: transparent;
+}
+
+.thread-layout-shell .hover-font-weight-800:hover {
+  cursor: pointer !important;
+}
+
+.thread-main {
+  min-width: 0;
+  min-height: 100vh;
+  border-left: 1px solid var(--lang-bg-color);
+  border-right: 1px solid var(--lang-bg-color);
+}
+
+.thread-main > div {
+  min-width: 0;
+}
+
+.thread-option-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.thread-option-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.thread-option {
+  border: 0;
+  border-radius: 0;
+  padding: 6px 8px;
+  background: transparent;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.thread-option-items .thread-option {
+  padding: 0;
+}
+
+.thread-post-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.thread-folder-index {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 20px;
+}
+
+.thread-folder-index > p {
+  margin: 0;
+}
+
+.thread-page-title {
+  min-width: 0;
+  margin: 0;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+.thread-search-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  /* margin-top: 10px; */
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--lang-bg-color);
+}
+
+.thread-search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--lang-bg-color);
+  border-radius: 4px;
+  color: var(--text-color);
+  background: var(--bg-color);
+  font: inherit;
+}
+
+.thread-search-input:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.thread-search-button {
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  color: var(--text-color);
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.thread-search-button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
+.thread-feed-empty {
+  margin: 0;
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.thread-post {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 24px 20px;
+  border-bottom: 1px solid var(--lang-bg-color);
+  scroll-margin-block: 20px;
+  transition: background-color 120ms ease;
+}
+
+.thread-post[data-thread-expandable="true"]:not([data-thread-expanded="true"]):hover,
+.thread-post[data-thread-expandable="true"]:not([data-thread-expanded="true"]):focus-within {
+  background: var(--lang-bg-color);
+}
+
+.thread-post-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.thread-post-header-collapsed {
+  margin-bottom: 12px;
+}
+
+.thread-post-title-heading {
+  min-width: 0;
+  margin: 0;
+}
+
+.thread-post-title {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font-family: inherit;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.thread-post[data-thread-expandable="true"] .thread-post-title {
+  cursor: pointer;
+}
+
+.thread-post[data-thread-expandable="true"]:not([data-thread-expanded="true"]):hover .thread-page-title,
+.thread-post[data-thread-expandable="true"]:not([data-thread-expanded="true"]):hover .thread-post-title {
+  font-weight: 700;
+}
+
+.thread-post-date {
+  flex: 0 0 auto;
+  color: var(--text-color);
+  opacity: 0.7;
+  font-size: 14px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.thread-post-category {
+  display: block;
+}
+
+.thread-post-excerpt {
+  margin: 0;
+  line-height: var(--main-content-p);
+  overflow-wrap: anywhere;
+}
+
+.thread-post-full-content pre {
+  line-height: var(--main-content-p);
+}
+
+.thread-post-excerpt.main-content img,
+.thread-post-excerpt.main-content video {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0;
+}
+
+.thread-post-full-content {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  line-height: var(--main-content-p);
+}
+
+.thread-post .archive-text {
+  display: block;
+  max-width: 100%;
+}
+
+.thread-post-video-box {
+  margin: 8px 0;
+}
+
+.thread-post-full-content img,
+.thread-post-full-content video {
+  max-width: 100%;
+  height: auto;
+}
+
+.thread-post-toggle {
+  align-self: flex-end;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  text-decoration: none;
+  opacity: 0.7;
+  cursor: pointer;
+}
+
+.thread-post-navigation {
+  position: sticky;
+  bottom: 3.5vh;
+  align-self: flex-start;
+  margin-top: auto;
+}
+
+.thread-post-navigation[hidden] {
+  display: none;
+}
+
+.thread-post-navigation-items {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.thread-post-navigation-button {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-color);
+  background: transparent;
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.thread-feed-sentinel {
+  min-height: 24px;
+  padding: 12px;
+  text-align: center;
+  color: var(--text-color);
+  opacity: 0.65;
+}
+
+.thread-load-more {
+  padding: 8px 16px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: var(--text-color);
+  background: transparent;
+  cursor: pointer;
+}
+
 .post-link-simple-layout:hover {
   font-weight: 800;
 }
@@ -558,6 +952,111 @@ body::-webkit-scrollbar {
   margin: 10% 2.5%;
 }
 
+@media (max-width: 960px) {
+  .thread-layout-shell {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    padding: 0;
+  }
+
+  .thread-sidebar {
+    position: static;
+    padding: 0 12px;
+  }
+
+  .thread-sidebar-intro {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    padding-top: 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--lang-bg-color);
+  }
+
+  .thread-brand-heading {
+    align-self: flex-start;
+    margin: 0;
+  }
+
+  .thread-sidebar-intro-text {
+    text-align: left;
+    white-space: normal;
+  }
+
+  .thread-blog-stats {
+    text-align: left;
+  }
+
+  .thread-blog-stat-counts,
+  .thread-blog-stat-links,
+  .thread-blog-stat-years {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .thread-blog-stat-links,
+  .thread-blog-stat-years {
+    column-gap: 0;
+    row-gap: 4px;
+  }
+
+  .thread-blog-stat-count + .thread-blog-stat-count::before,
+  .thread-blog-stat-links a + a::before,
+  .thread-blog-stat-years a + a::before {
+    content: ", ";
+  }
+
+  .thread-post-header {
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 4px;
+  }
+
+  .thread-post-title-heading,
+  .thread-post-date {
+    width: 100%;
+  }
+
+  .thread-post-title {
+    display: block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .thread-post-date {
+    text-align: left;
+    white-space: normal;
+  }
+
+  .thread-sidebar-settings {
+    order: 1;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 12px;
+    border-top: 1px solid var(--lang-bg-color);
+    min-height: 0;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .thread-search-form {
+    grid-column: 1 / -1;
+  }
+
+  .thread-post-navigation {
+    justify-self: start;
+    position: static;
+    margin-top: 40vh;
+  }
+
+  .thread-main {
+    order: 2;
+    min-height: auto;
+    border-left: 0;
+    border-right: 0;
+  }
+}
+
 /* .main-content:has(video) {
   display: flex;
   flex-direction: column;
@@ -617,7 +1116,8 @@ body::-webkit-scrollbar {
   margin-bottom: 5px;
 }
 
-#image-container {
+#image-container,
+.thread-post-image-container {
   display: flex;
   flex-direction: column;
   flex-wrap: wrap;
@@ -626,23 +1126,28 @@ body::-webkit-scrollbar {
   margin-bottom: 10px;
 }
 
-#image-container > p:first-of-type {
+#image-container > p:first-of-type,
+.thread-post-image-container > p:first-of-type {
   margin-top: 0px;
 }
 
-#image-container > div:first-of-type {
+#image-container > div:first-of-type,
+.thread-post-image-container > div:first-of-type {
   margin-top: 0px;
 }
 
-#image-container > div:first-of-type > p {
+#image-container > div:first-of-type > p,
+.thread-post-image-container > div:first-of-type > p {
   margin-top: 0px;
 }
 
-#image-container > div  > p {
+#image-container > div  > p,
+.thread-post-image-container > div > p {
   margin-bottom: 0px;
 }
 
-#image-container > p {
+#image-container > p,
+.thread-post-image-container > p {
   margin-bottom: 0;
 }
 
@@ -986,17 +1491,17 @@ h2 {
 }
 
 h3 {
-  margin-top: 24px;
+  /* margin-top: 24px; */
   font-weight: normal;
 }
 
 h4 {
-  margin-top: 8px;
+  /* margin-top: 8px; */
   font-weight: bold;
 }
 
 h5 {
-  margin-top: 4px;
+  /* margin-top: 4px; */
   font-weight: bold;
 }
 

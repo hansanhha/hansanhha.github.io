@@ -26,8 +26,47 @@
 </body>
 {% include default-script.html %}
 <script>
-if (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple") loadIndexInSimpleLayout();
+{% include archive-text.js %}
+{% include thread-posts.js %}
+const selectedLayout = localStorage.getItem("layout");
+const currentIndexPath = location.pathname.replace(/(?:\/en)?\/index\.html$/, "").replace(/\/+$/, "");
+const showFolderIndex = ["/archive", "/sunrise"].includes(currentIndexPath);
+if (selectedLayout === "thread" && !showFolderIndex) loadIndexInThreadLayout();
+else if (!selectedLayout || selectedLayout === "simple" || selectedLayout === "thread") loadIndexInSimpleLayout();
 else loadIndexByCategoryInVerboseLayout();
+
+async function loadIndexInThreadLayout() {
+    const $pageContentWrapper = document.getElementById("page-content-wrapper");
+    const categoryName = document.getElementById("page-category-name").dataset.categoryName;
+    const sort = document.getElementById("page-sort").dataset.idxSort;
+    const idxName = document.getElementById("page-idx-name").dataset.idxName;
+    const pageName = document.getElementById("page-page-name").dataset.pageName;
+    const locale = localStorage.getItem("lang") === "ko" ? "ko-KR" : "en-US";
+    const options = { year: "numeric", month: "long", day: "numeric" };
+
+    try {
+        const response = await fetch("/search.json");
+        if (!response.ok) {
+            throw new Error(`Fetch failed: ${response.status} ${response.statusText}`);
+        }
+        const indexes = await response.json();
+        const categoryIndexes = getCategorisedIndexes(idxName, indexes, categoryName, sort);
+        const posts = idxName.toLowerCase() === categoryName.toLowerCase()
+            ? filterIndexesByLocale(categoryIndexes)
+            : categoryName === "sunrise"
+                ? categoryIndexes
+                : filterNestedIndexes(pageName, filterIndexesByLocale(categoryIndexes));
+        listPostsInThreadLayout($pageContentWrapper, posts, locale, options, {
+            preFiltered: true,
+            blogStatsPosts: indexes,
+        });
+    } catch (error) {
+        console.error("Unable to load category timeline", error);
+        $pageContentWrapper.textContent = localStorage.getItem("lang") === "ko"
+            ? "카테고리 게시글을 불러오지 못했습니다."
+            : "Unable to load category posts.";
+    }
+}
 
 async function loadIndexInSimpleLayout() {
     const $pageContentWrapper = document.getElementById("page-content-wrapper");
@@ -273,7 +312,8 @@ function getCategorisedIndexes(idxName, indexes, categoryName, sort) {
 // }
 
 function filterIndexesByLocale(indexes) {
-    if (location.pathname.startsWith("/archive/")) {
+    const currentPath = location.pathname.replace(/\/+$/, "");
+    if (currentPath === "/archive" || currentPath.startsWith("/archive/")) {
         return indexes;
     }
 
@@ -329,7 +369,7 @@ function printGroupedIndexes(pageName, pageNameKo, indexes, locale, options) {
 
 function filterNestedIndexes(pageName, indexes) {
   const path = window.location.pathname;
-  const basePath = path.replace(/(?:\/en)?\/index\.html$/, "");
+  const basePath = path.replace(/(?:\/en)?\/index\.html$/, "").replace(/\/+$/, "");
   const escapedBasePath = basePath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
   const currentPageRegex = new RegExp(`^${escapedBasePath}/(?:en/)?(?!index\.html$)[^/]+\.html$`);
@@ -337,7 +377,7 @@ function filterNestedIndexes(pageName, indexes) {
   const currentPageRegex2 = new RegExp(`^${escapedBasePath}(?:en/)?(?!index\.html$)[^/]+\.html$`);
   const subPageOnlyIndexRegex2 = new RegExp(`^${escapedBasePath}[^/]+/(?:en/)?index\.html$`);
 
-  if (escapedBasePath === "/" + pageName.toLowerCase() + "/en/") {
+  if (escapedBasePath === "/" + pageName.toLowerCase() + "/en") {
     const subPageOnlyIndexRegex3 = new RegExp(`^/${pageName.toLowerCase()}/[^/]+/(?:en/)index\.html$`);
     return indexes.filter((post) => currentPageRegex.test(post.url) || subPageOnlyIndexRegex.test(post.url)
             || currentPageRegex2.test(post.url) || subPageOnlyIndexRegex2.test(post.url) || subPageOnlyIndexRegex3.test(post.url));

@@ -1,5 +1,6 @@
 <script>
 document.documentElement.setAttribute("data-html-layout", "{{ page.layout }}");
+let threadBlogUpdateInfoPromise;
 
 if (!document.getElementById("not-found")) {
   localStorage.setItem("updateLang", "false");
@@ -11,8 +12,519 @@ function init() {
   handleEmptyContent();
 
   if (!localStorage.getItem("layout")) renderSimpleLayout();
-  if (localStorage.getItem("layout") === "verbose") renderVerboseLayout();
+  if (localStorage.getItem("layout") === "thread") renderThreadLayout();
+  else if (localStorage.getItem("layout") === "verbose") renderVerboseLayout();
   else renderSimpleLayout();
+}
+
+function renderThreadLayout() {
+  setBlogDefaultConfigs();
+
+  const $commonWrapper = document.querySelector(".common-wrapper");
+  const $siteContent = $commonWrapper?.querySelector(":scope > div:not(#search-result-box)");
+  if (!$commonWrapper || !$siteContent) return;
+  const currentIndexPath = location.pathname.replace(/(?:\/en)?\/index\.html$/, "").replace(/\/+$/, "");
+  if (["/archive", "/sunrise"].includes(currentIndexPath)) {
+    const $folderIndex = $siteContent.querySelector("#page-content-wrapper");
+    $folderIndex?.classList.add("thread-folder-index");
+    if (currentIndexPath === "/sunrise") {
+      $folderIndex?.querySelectorAll(":scope > p").forEach(($item) => {
+        const $link = $item.querySelector(":scope > a");
+        if (!$link) return;
+
+        $item.classList.add("post-link-simple-layout");
+        $link.classList.add("post-link-hover");
+        $link.style.color = "var(--text-color)";
+        $link.style.width = "100%";
+        $link.style.display = "inline-block";
+      });
+    }
+  }
+
+  document.getElementById("blog_search_box")?.remove();
+  document.getElementById("blog_footer")?.remove();
+  document.getElementById("blog-info")?.remove();
+
+  const $layout = document.createElement("div");
+  const $intro = document.createElement("aside");
+  const $main = document.createElement("section");
+  const $settings = document.createElement("aside");
+  $layout.id = "thread-layout-shell";
+  $layout.className = "thread-layout-shell";
+  $intro.className = "thread-sidebar thread-sidebar-intro";
+  $main.className = "thread-main";
+  $settings.className = "thread-sidebar thread-sidebar-settings";
+  $intro.setAttribute("aria-label", localStorage.getItem("lang") === "ko" ? "소개" : "Introduction");
+  $settings.setAttribute("aria-label", localStorage.getItem("lang") === "ko" ? "설정" : "Settings");
+
+  const $searchForm = document.createElement("form");
+  const $searchInput = document.createElement("input");
+  const $searchButton = document.createElement("button");
+  $searchForm.id = "thread-search-form";
+  $searchForm.className = "thread-search-form";
+  $searchForm.action = "/";
+  $searchForm.method = "get";
+  $searchForm.setAttribute("role", "search");
+  $searchInput.className = "thread-search-input";
+  $searchInput.type = "search";
+  $searchInput.name = "thread-search";
+  $searchInput.autocomplete = "off";
+  $searchInput.setAttribute("aria-label", localStorage.getItem("lang") === "ko" ? "게시글 검색" : "Search posts");
+  $searchButton.className = "thread-search-button hover-font-weight-800";
+  $searchButton.type = "submit";
+  $searchButton.textContent = localStorage.getItem("lang") === "ko" ? "검색" : "Search";
+  $settings.appendChild($searchForm);
+  $searchForm.append($searchInput, $searchButton);
+
+  const $brand = document.createElement("h3");
+  const $home = document.createElement("a");
+  $brand.className = "thread-brand-heading";
+  $home.className = "hover-font-weight-800";
+  $home.href = "/";
+  $home.textContent = "HANSANHHA";
+  $brand.appendChild($home);
+  const $introText = document.createElement("p");
+  $introText.className = "thread-sidebar-intro-text";
+  $introText.textContent = localStorage.getItem("lang") === "ko"
+    ? "안녕하세요\n이 곳은 제가 좋아하는 것들을 모아두거나\n일상을 기록하는 곳입니다"
+    : "Hello\nThis is a space to collect things I love\nand record my daily life";
+  const $blogStats = document.createElement("div");
+  $blogStats.className = "thread-blog-stats";
+  $blogStats.textContent = localStorage.getItem("lang") === "ko"
+    ? "블로그 정보를 불러오는 중"
+    : "Loading blog information";
+  $intro.append($brand, $introText, $blogStats);
+
+  const addOptionGroup = (options) => {
+    const $group = document.createElement("div");
+    const $items = document.createElement("div");
+    $group.className = "thread-option-group";
+    $items.className = "thread-option-items";
+    options.forEach(({ labelKo, labelEn, onClick, selected, href, external, theme: themeOption }) => {
+      const $option = document.createElement(href ? "a" : "button");
+      const label = localStorage.getItem("lang") === "ko" ? labelKo : labelEn;
+      $option.textContent = label;
+      $option.setAttribute("aria-label", label);
+      if (href) {
+        $option.href = href;
+        if (external) {
+          $option.target = "_blank";
+          $option.rel = "noopener noreferrer";
+        }
+      } else {
+        $option.type = "button";
+        $option.addEventListener("click", onClick);
+      }
+      $option.className = "thread-option hover-font-weight-800";
+      if (selected) {
+        $option.classList.add("selected-highlight");
+        $option.setAttribute("aria-current", "true");
+      }
+      if (themeOption) $option.dataset.threadTheme = themeOption;
+      $items.appendChild($option);
+    });
+    $group.appendChild($items);
+    $settings.appendChild($group);
+  };
+
+  addOptionGroup([
+    { labelKo: "단순한", labelEn: "Simple", onClick: () => changeLayout("simple"), selected: localStorage.getItem("layout") === "simple" },
+    { labelKo: "상세한", labelEn: "Verbose", onClick: () => changeLayout("verbose"), selected: localStorage.getItem("layout") === "verbose" },
+    { labelKo: "연속된", labelEn: "Continuous", onClick: () => changeLayout("thread"), selected: true },
+  ]);
+  const threadColorOptions = [
+    { labelKo: "밝게", labelEn: "Brightly", onClick: () => changeTheme("light"), selected: document.documentElement.getAttribute("data-theme") === "light", theme: "light" },
+    { labelKo: "어둡게", labelEn: "Darkly", onClick: () => changeTheme("dark"), selected: document.documentElement.getAttribute("data-theme") === "dark", theme: "dark" },
+  ];
+  addOptionGroup(threadColorOptions);
+
+  addOptionGroup([
+    { labelKo: "en-US", labelEn: "en-US", onClick: () => changeLang("en"), selected: localStorage.getItem("lang") === "en" },
+    { labelKo: "ko-KR", labelEn: "ko-KR", onClick: () => changeLang("ko"), selected: localStorage.getItem("lang") === "ko" },
+  ]);
+  addOptionGroup([
+    { labelKo: "인스타그램", labelEn: "Instagram", href: "https://www.instagram.com/hansanhha/", external: true },
+    { labelKo: "RSS", labelEn: "RSS", href: "/feed.xml", external: true },
+  ]);
+  addOptionGroup([
+    {
+      labelKo: "이 블로그에 대하여",
+      labelEn: "About this blog",
+      href: localStorage.getItem("lang") === "ko" ? "/projects/blog" : "/projects/en/blog",
+    },
+  ]);
+
+  const $postNavigation = document.createElement("div");
+  const $postNavigationItems = document.createElement("div");
+  $postNavigation.id = "thread-post-navigation";
+  $postNavigation.className = "thread-post-navigation";
+  $postNavigationItems.className = "thread-post-navigation-items";
+  $postNavigation.hidden = true;
+  [
+    {
+      label: localStorage.getItem("lang") === "ko" ? "게시글 맨 위로 이동" : "Go to post top",
+      arrow: "↑",
+      block: "start",
+    },
+    {
+      label: localStorage.getItem("lang") === "ko" ? "게시글 맨 아래로 이동" : "Go to post bottom",
+      arrow: "↓",
+      block: "end",
+    },
+  ].forEach(({ label, arrow, block }) => {
+    const $button = document.createElement("button");
+    $button.className = "thread-post-navigation-button hover-font-weight-800";
+    $button.type = "button";
+    $button.textContent = arrow;
+    $button.setAttribute("aria-label", label);
+    $button.title = label;
+    $button.addEventListener("click", () => {
+      const $activePost = document.querySelector(".thread-post[data-thread-active='true']");
+      if (!$activePost) return;
+      if (block === "end") $activePost.dataset.threadReturnToPreview = "true";
+      $activePost.scrollIntoView({ behavior: "smooth", block });
+    });
+    $postNavigationItems.appendChild($button);
+  });
+  $postNavigation.appendChild($postNavigationItems);
+  $settings.appendChild($postNavigation);
+
+  const $pageHeader = createThreadPageHeader();
+  if ($pageHeader) {
+    const $post = document.createElement("article");
+    const $pageContentWrapper = $siteContent.querySelector("#page-content-wrapper");
+    const $postContent = ($pageContentWrapper || $siteContent)
+      .querySelector("#image-container, #video-box, .main-content");
+    let $fullContent;
+
+    $post.className = "thread-post";
+    $post.dataset.threadExpanded = "true";
+    $post.dataset.threadActive = "true";
+    if ($pageContentWrapper) {
+      if ($postContent) {
+        $pageContentWrapper.replaceChildren($postContent);
+      }
+      $pageContentWrapper.classList.add("thread-post-full-content");
+      $fullContent = $pageContentWrapper;
+    } else {
+      $fullContent = document.createElement("div");
+      $fullContent.className = "thread-post-full-content";
+      $fullContent.appendChild($postContent || $siteContent);
+    }
+
+    $post.append($pageHeader, $fullContent);
+    $main.appendChild($post);
+    $postNavigation.hidden = false;
+  } else {
+    $main.appendChild($siteContent);
+  }
+  $layout.append($intro, $main, $settings);
+  $commonWrapper.replaceChildren($layout);
+  fetchBlogInfo();
+  configHTMLElements();
+  if (!["main", "index", "auto-index"].includes(document.documentElement.dataset.htmlLayout)) {
+    loadThreadBlogStatsFromSearch();
+  }
+}
+
+async function loadThreadBlogStatsFromSearch() {
+  const $stats = document.querySelector(".thread-blog-stats");
+  if (!$stats) return;
+
+  try {
+    const response = await fetchAPI("/search.json", {}, 5000);
+    const posts = await response.json();
+    const language = localStorage.getItem("lang");
+    updateThreadBlogStats(getThreadBlogStatsPosts(posts, language), language);
+  } catch (error) {
+    console.error("Unable to load blog statistics", error);
+    $stats.textContent = localStorage.getItem("lang") === "ko"
+      ? "블로그 정보를 불러오지 못했습니다"
+      : "Unable to load blog information";
+  }
+}
+
+function getThreadBlogStatsPosts(posts, language) {
+  const candidates = posts.filter((post) => {
+    if (language === "ko") return !post.url.includes("/en/");
+    return post.category === "archive" || post.category === "sunrise" || post.url.includes("/en/");
+  });
+  return candidates.filter((post) => {
+    const pathname = new URL(post.url, window.location.origin).pathname;
+    if (isThreadVideoArchiveIndex(post)) return false;
+    const isFolderIndex = pathname.endsWith("/") || pathname.endsWith("/index.html");
+    const folderPath = pathname.replace(/\/index\.html$/, "").replace(/\/+$/, "");
+    const isArchiveIndex = post.category === "archive"
+      && isFolderIndex
+      && folderPath.startsWith("/archive/")
+      && folderPath !== "/archive";
+    if (post.url.includes("legacy") && !isArchiveIndex) return false;
+    return isArchiveIndex || !isFolderIndex;
+  });
+}
+
+function isThreadVideoArchiveIndex(post) {
+  const pathname = new URL(post.url, window.location.origin).pathname;
+  const folderPath = pathname.replace(/\/index\.html$/, "").replace(/\/+$/, "");
+  return folderPath === "/archive/videos";
+}
+
+function updateThreadBlogStats(posts, language) {
+  const $stats = document.querySelector(".thread-blog-stats");
+  if (!$stats) return;
+
+  updateThreadPageCategory(posts, language);
+
+  const counts = { images: 0, videos: 0, audio: 0 };
+  const parser = new DOMParser();
+  posts.forEach((post) => {
+    const postContent = parser.parseFromString(post.content || "", "text/html");
+    counts.images += postContent.querySelectorAll("img").length;
+    counts.videos += postContent.querySelectorAll("video").length;
+    counts.audio += postContent.querySelectorAll("audio").length;
+  });
+
+  const countLines = language === "ko"
+    ? [
+        `게시글: ${posts.length}개`,
+        `이미지: ${counts.images}개`,
+        `동영상: ${counts.videos}개`,
+        `오디오: ${counts.audio}개`,
+      ]
+    : [
+        `Posts: ${posts.length}`,
+        `Images: ${counts.images}`,
+        `Videos: ${counts.videos}`,
+        `Audio: ${counts.audio}`,
+      ];
+  const $counts = document.createElement("div");
+  $counts.className = "thread-blog-stat-counts";
+  $counts.replaceChildren(...countLines.map((count) => {
+    const $count = document.createElement("span");
+    $count.className = "thread-blog-stat-count";
+    $count.textContent = count;
+    return $count;
+  }));
+
+  const $lastUpdate = document.createElement("div");
+  $lastUpdate.className = "thread-blog-last-update";
+  const lastUpdateLabel = language === "ko" ? "마지막 업데이트: " : "Last updated: ";
+  const unknownText = language === "ko" ? "알 수 없음" : "Unknown";
+  const datedPosts = posts
+    .map((post) => ({
+      post,
+      timestamp: Date.parse(post.createDate || post.date || post.updateDate || ""),
+    }))
+    .filter(({ timestamp }) => !Number.isNaN(timestamp));
+  const oldestPost = datedPosts.reduce(
+    (oldest, current) => !oldest || current.timestamp < oldest.timestamp ? current : oldest,
+    null
+  )?.post;
+  const newestPost = datedPosts.reduce(
+    (newest, current) => !newest || current.timestamp > newest.timestamp ? current : newest,
+    null
+  )?.post;
+  const $postLinks = document.createElement("div");
+  $postLinks.className = "thread-blog-stat-links";
+  [
+    [oldestPost, language === "ko" ? "처음으로 작성된 글" : "First post"],
+    [newestPost, language === "ko" ? "마지막으로 작성된 글" : "Last post"],
+  ].forEach(([post, label]) => {
+    if (!post) return;
+    const $link = document.createElement("a");
+    const title = language === "ko"
+      ? post.pagenameKo || post.pagename || post.title
+      : post.pagename || post.title;
+    $link.href = post.url;
+    $link.textContent = label;
+    if (title) {
+      $link.title = title;
+      $link.setAttribute("aria-label", `${label}: ${title}`);
+    }
+    $postLinks.appendChild($link);
+  });
+  const years = Array.from(new Set(posts.map((post) => {
+    const date = new Date(post.createDate || post.date || post.updateDate || "");
+    return Number.isNaN(date.getTime()) ? null : date.getFullYear();
+  }).filter((year) => year !== null))).sort((a, b) => a - b);
+  const $years = document.createElement("div");
+  $years.className = "thread-blog-stat-years";
+  const selectedYear = new URLSearchParams(window.location.search).get("thread-year");
+  years.forEach((year) => {
+    const $link = document.createElement("a");
+    $link.href = `/?thread-year=${year}`;
+    $link.textContent = language === "ko" ? `${year}년` : String(year);
+    if (String(year) === selectedYear) $link.setAttribute("aria-current", "true");
+    $years.appendChild($link);
+  });
+  const cachedTimestamp = localStorage.getItem("lastUpdateTimestamp");
+  const cachedRelativeDate = cachedTimestamp
+    ? formatThreadRelativeUpdate(cachedTimestamp, language)
+    : null;
+  $lastUpdate.textContent = `${lastUpdateLabel}${cachedRelativeDate || (language === "ko" ? "불러오는 중" : "Loading")}`;
+  const statsElements = [$counts, $lastUpdate, $postLinks];
+  if (years.length > 0) statsElements.push($years);
+  $stats.replaceChildren(...statsElements);
+
+  loadThreadBlogUpdateTimestamp().then((timestamp) => {
+    $lastUpdate.textContent = `${lastUpdateLabel}${formatThreadRelativeUpdate(timestamp, language) || unknownText}`;
+  }).catch(() => {
+    if (!cachedRelativeDate) $lastUpdate.textContent = `${lastUpdateLabel}${unknownText}`;
+  });
+}
+
+function updateThreadPageCategory(posts, language) {
+  const $category = document.querySelector(".thread-page-category");
+  const category = document.querySelector("meta[category]")?.getAttribute("category");
+  if (!$category || !category) return;
+
+  const pathname = new URL(window.location.href).pathname;
+  const pathSegments = pathname.split("/").filter(Boolean).map(decodeURIComponent);
+  const isFolderIndex = pathname.endsWith("/") || pathname.endsWith("/index.html");
+  const folderSegments = pathSegments[0] === category
+    ? pathSegments.slice(1, isFolderIndex && !pathname.endsWith("/index.html") ? undefined : -1)
+        .filter((segment) => segment !== "en")
+    : [];
+  const folderIndexByPath = new Map();
+  posts.forEach((post) => {
+    const indexPath = new URL(post.url, window.location.origin).pathname;
+    if (!indexPath.endsWith("/") && !indexPath.endsWith("/index.html")) return;
+    const folderPath = indexPath
+      .replace(/\/index\.html$/, "")
+      .replace(/\/+$/, "")
+      .split("/")
+      .map((segment) => segment ? decodeURIComponent(segment) : "")
+      .join("/");
+    if (folderPath) folderIndexByPath.set(folderPath, post);
+  });
+
+  const categoryLabel = language === "ko" ? localize(category) : capitalize(category);
+  const subcategory = document.querySelector("meta[subcategory]")?.getAttribute("subcategory");
+  let folderPath = `/${category}`;
+  const folderNames = folderSegments.map((segment, index) => {
+    folderPath += `/${segment}`;
+    const folderIndex = folderIndexByPath.get(folderPath);
+    const displayedName = language === "ko"
+      ? folderIndex?.pagenameKo || folderIndex?.pagename || folderIndex?.title
+      : folderIndex?.pagename || folderIndex?.pagenameKo || folderIndex?.title;
+    if (displayedName) {
+      const remainder = displayedName.slice(categoryLabel.length);
+      if (
+        displayedName.toLocaleLowerCase().startsWith(categoryLabel.toLocaleLowerCase())
+        && /^[\s·]/.test(remainder)
+      ) {
+        const folderName = remainder.replace(/^[\s·]+/, "");
+        if (folderName) return folderName;
+      }
+      return displayedName;
+    }
+    if (index === 0 && subcategory) {
+      return language === "ko" ? localize(subcategory) : capitalize(subcategory);
+    }
+    return language === "ko" ? localize(segment) : capitalize(segment);
+  });
+  $category.textContent = [categoryLabel, ...folderNames].filter(Boolean).join(" · ");
+}
+
+function formatThreadRelativeUpdate(timestamp, language) {
+  const updatedAt = new Date(timestamp);
+  if (Number.isNaN(updatedAt.getTime())) return null;
+
+  const now = new Date();
+  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const updateDay = Date.UTC(updatedAt.getFullYear(), updatedAt.getMonth(), updatedAt.getDate());
+  const daysAgo = Math.round((today - updateDay) / 86400000);
+  const locale = language === "ko" ? "ko-KR" : "en-US";
+  const relativeDay = new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(-daysAgo, "day");
+  const time = updatedAt.toLocaleTimeString(locale, { hour: "numeric" });
+  return language === "ko" ? `${relativeDay} ${time}` : `${relativeDay} at ${time}`;
+}
+
+function loadThreadBlogUpdateTimestamp() {
+  if (!threadBlogUpdateInfoPromise) {
+    threadBlogUpdateInfoPromise = fetchAPI(
+      "https://api.github.com/repos/hansanhha/hansanhha.github.io/commits?sha=blog",
+      {},
+      5000
+    ).then(async (response) => {
+      const data = await response.json();
+      const lastCommitDate = data[0]?.commit?.committer?.date;
+      if (!lastCommitDate || Number.isNaN(new Date(lastCommitDate).getTime())) {
+        throw new Error("Latest commit date was not found");
+      }
+      localStorage.setItem("lastUpdateTimestamp", lastCommitDate);
+      localStorage.setItem("lastUpdateDate", formatToLongDate(lastCommitDate));
+      return lastCommitDate;
+    }).catch((error) => {
+      console.error("Unable to load latest blog commit date", error);
+      throw error;
+    });
+  }
+  return threadBlogUpdateInfoPromise;
+}
+
+function createThreadPageHeader() {
+  const layout = document.documentElement.dataset.htmlLayout;
+  if (["main", "index", "auto-index"].includes(layout)) return null;
+  if (document.getElementById("not-found") || document.getElementById("empty")) return null;
+
+  const $pageMetadata = document.querySelector("title");
+  if (!$pageMetadata) return null;
+  const language = localStorage.getItem("lang");
+  const title = language === "ko"
+    ? $pageMetadata.dataset.pageTitleKo || $pageMetadata.dataset.pageNameKo || $pageMetadata.dataset.pageDefaultTitle
+    : $pageMetadata.dataset.pageTitle || $pageMetadata.dataset.pageName || $pageMetadata.dataset.pageDefaultTitle;
+  if (!title) return null;
+
+  const $header = document.createElement("header");
+  const $title = document.createElement("h2");
+  const $date = document.createElement("div");
+  $header.className = "thread-post-header";
+  $title.className = "thread-page-title";
+  $title.textContent = title;
+  $header.appendChild($title);
+
+  const category = document.querySelector("meta[category]")?.getAttribute("category");
+  if (category) {
+    const $category = document.createElement("span");
+    const subcategory = document.querySelector("meta[subcategory]")?.getAttribute("subcategory");
+    const categoryLabel = language === "ko" ? localize(category) : capitalize(category);
+    const subcategoryLabel = subcategory
+      ? language === "ko" ? localize(subcategory) : capitalize(subcategory)
+      : "";
+    $date.className = "thread-post-date";
+    $category.className = "thread-post-category";
+    $category.classList.add("thread-page-category");
+    $category.textContent = [categoryLabel, subcategoryLabel].filter(Boolean).join(" · ");
+    $date.appendChild($category);
+  }
+
+  const createDate = $pageMetadata.dataset.createDate;
+  const updateDate = $pageMetadata.dataset.updateDate;
+  if (createDate || updateDate) {
+    $date.className = "thread-post-date";
+    const appendDate = (date, label = "") => {
+      if (!date || Number.isNaN(new Date(date).getTime())) return;
+      const $time = document.createElement("time");
+      $time.dateTime = date;
+      $time.textContent = `${label}${new Date(date).toLocaleDateString(language === "ko" ? "ko-KR" : "en-US", { year: "numeric", month: "long", day: "numeric" })}`;
+      $date.appendChild($time);
+      return true;
+    };
+    if (createDate && updateDate) {
+      const hasCreateDate = appendDate(createDate, language === "ko" ? "작성 " : "Created ");
+      if (hasCreateDate && !Number.isNaN(new Date(updateDate).getTime())) {
+        $date.appendChild(document.createTextNode(" · "));
+      }
+      appendDate(updateDate, language === "ko" ? "수정 " : "Updated ");
+      $date.title = language === "ko" ? "마지막 수정일" : "Last updated";
+    } else {
+      appendDate(updateDate || createDate, updateDate ? (language === "ko" ? "수정 " : "Updated ") : "");
+    }
+  }
+  if ($date.childNodes.length > 0) $header.appendChild($date);
+
+  return $header;
 }
 
 function handleEmptyContent() {
@@ -122,6 +634,7 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
   const $en = document.createElement("div");
   const $simple = document.createElement("div");
   const $verbose = document.createElement("div");
+  const $thread = document.createElement("div");
   const $dark = document.createElement("div");
   const $light = document.createElement("div");
   const $categories = document.createElement("div");
@@ -130,6 +643,7 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
   $en.textContent = "en-US";
   $simple.textContent = localStorage.getItem("lang") === "ko" ? "단순한" : "Simple";
   $verbose.textContent = localStorage.getItem("lang") === "ko" ? "상세한" : "Verbose";
+  $thread.textContent = localStorage.getItem("lang") === "ko" ? "연속된" : "Continuous";
   $light.textContent = localStorage.getItem("lang") === "ko" ? "밝게" : "Brightly";
   $dark.textContent = localStorage.getItem("lang") === "ko" ? "어둡게" : "Darkly";
   $categories.textContent = localStorage.getItem("lang") === "ko" ? "카테고리" : "Categories";
@@ -139,6 +653,7 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
   $en.addEventListener("click", () => changeLang("en"));
   $verbose.addEventListener("click", () => changeLayout("verbose"));
   $simple.addEventListener("click", () => changeLayout("simple"));
+  $thread.addEventListener("click", () => changeLayout("thread"));
   $light.addEventListener("click", () => changeTheme("light"));
   $dark.addEventListener("click", () => changeTheme("dark"));
   $categories.addEventListener("click", () => location.pathname = "/categories");
@@ -146,6 +661,7 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
   $ko.addEventListener("mouseover", () => displayPageInfoGuideTextContentOnlyDesktop("한국어로 전환합니다", "Switch to Korean"));
   $en.addEventListener("mouseover", () => displayPageInfoGuideTextContentOnlyDesktop("영어로 전환합니다", "Switch to English"));
   $simple.addEventListener("mouseover", () => displayPageInfoGuideTextContentOnlyDesktop("단순한 인터페이스로 전환합니다", "Switch to Simple Interface"));
+  $thread.addEventListener("mouseover", () => displayPageInfoGuideTextContentOnlyDesktop("연속된 인터페이스로 전환합니다", "Switch to Continuous Interface"));
   $verbose.addEventListener("mouseover", () => displayPageInfoGuideTextContentOnlyDesktop("상세한 인터페이스로 전환합니다", "Switch to Verbose Interface"));
   $light.addEventListener("mouseover", () => displayPageInfoGuideTextContentOnlyDesktop("밝은 화면으로 전환합니다", "Switch to Light mode"));
   $dark.addEventListener("mouseover", () => displayPageInfoGuideTextContentOnlyDesktop("어두운 화면으로 전환합니다", "Switch to Dark mode"));
@@ -155,6 +671,7 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
   $en.addEventListener("mouseleave", () => emptyPageInfoGuideTextContent());
   $verbose.addEventListener("mouseleave", () => emptyPageInfoGuideTextContent());
   $simple.addEventListener("mouseleave", () => emptyPageInfoGuideTextContent());
+  $thread.addEventListener("mouseleave", () => emptyPageInfoGuideTextContent());
   $light.addEventListener("mouseleave", () => emptyPageInfoGuideTextContent());
   $dark.addEventListener("mouseleave", () => emptyPageInfoGuideTextContent());
   $categories.addEventListener("mouseleave", () => emptyPageInfoGuideTextContent());
@@ -203,9 +720,12 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
     $light.classList.add("cursor-pointer", "hover-font-weight-800");
   }
 
-  $simple.classList.add("selected-highlight", "cursor-pointer", "hover-font-weight-800");
-  $verbose.classList = "";
-  $verbose.classList.add("cursor-pointer", "hover-font-weight-800");
+  const selectedLayout = localStorage.getItem("layout") || "simple";
+  [$simple, $verbose, $thread].forEach(($layoutOption, index) => {
+    const layouts = ["simple", "verbose", "thread"];
+    $layoutOption.classList.add("cursor-pointer", "hover-font-weight-800");
+    if (layouts[index] === selectedLayout) $layoutOption.classList.add("selected-highlight");
+  });
   
   if (location.pathname !== "/") {  
     const $homepage = document.createElement("div");
@@ -222,6 +742,7 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
   }
   $layoutBox.appendChild($simple);
   $layoutBox.appendChild($verbose);
+  $layoutBox.appendChild($thread);
   $langBox.appendChild($en);
   $langBox.appendChild($ko);
   $themeBox.appendChild($light);
@@ -366,7 +887,7 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
     $infoBox.appendChild($indexPageWrapper);
   }
 
-  if (!location.pathname.endsWith("/index.html") && !location.pathname.endsWith("/") && !location.pathname.startsWith("/archive") && !location.pathname.startsWith("/categories")) {
+  if (!isIndexPagePath() && !location.pathname.startsWith("/archive") && !location.pathname.startsWith("/categories")) {
     const createDate = document.querySelector('meta[createDate]').getAttribute("createDate");
     const updateDate = document.querySelector('meta[updateDate]').getAttribute("updateDate");
     const locale = localStorage.getItem("lang") === "ko" ? "ko-KR" : "en-US";
@@ -418,7 +939,7 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
 
   const hyperlinks = Array.from(document.getElementsByTagName("a"));
   hyperlinks.forEach((link) => {
-     if (link.id !== "index-page-btn-simple-layout" && (location.pathname.endsWith("/") || location.pathname.endsWith("/index.html"))) {
+     if (link.id !== "index-page-btn-simple-layout" && isIndexPagePath()) {
       link.classList.add("post-link-simple-layout", "post-link-hover");
       link.style.color = "var(--text-color)";
       link.style.display = "inline-block";
@@ -426,7 +947,7 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
      }
   });
 
-  if (!window.matchMedia('(max-width: 960px)').matches && (location.pathname.endsWith("/") || location.pathname.endsWith("/index.html"))) {
+  if (!window.matchMedia('(max-width: 960px)').matches && isIndexPagePath()) {
     printIdxDescription();
     window.addEventListener("resize", toggleIndexGuideInfo);
   } else if (window.matchMedia('(max-width: 960px)').matches && location.pathname === "/") {
@@ -682,6 +1203,8 @@ function setBlogDefaultConfigs() {
     document.documentElement.setAttribute("data-layout", "simple");
   } else if (localStorage.getItem("layout") === "verbose") {
     document.documentElement.setAttribute("data-layout", "verbose");
+  } else if (localStorage.getItem("layout") === "thread") {
+    document.documentElement.setAttribute("data-layout", "thread");
   }
 
   const fontSize = localStorage.getItem("fontSize");
@@ -739,6 +1262,7 @@ function printBlogInfosInVerboseLayout() {
       document.getElementById("user_layout").textContent = "Layout: ";
       document.getElementById("user_layout_simple").textContent = "Simple";
       document.getElementById("user_layout_verbose").textContent = "Verbose";
+      document.getElementById("user_layout_thread").textContent = "Continuous";
       document.getElementById("user_font_size").textContent = "Font Size: ";
       document.getElementById("user_font_size_default").textContent = "Default";
       document.getElementById("user_font_size_smaller").textContent = "A-";
@@ -761,6 +1285,7 @@ function printBlogInfosInVerboseLayout() {
       document.getElementById("user_layout").textContent = "인터페이스: ";
       document.getElementById("user_layout_simple").textContent = "단순한";
       document.getElementById("user_layout_verbose").textContent = "상세한";
+      document.getElementById("user_layout_thread").textContent = "연속된";
       document.getElementById("user_font_size").textContent = "글꼴 크기: ";
       document.getElementById("user_font_size_default").textContent = "기본";
       document.getElementById("user_font_size_smaller").textContent = "가-";
@@ -785,7 +1310,17 @@ function markBlogSettingsInVerboseLayout() {
     : (window.matchMedia("(prefers-color-scheme: dark)").matches) ? printDarkTheme() : printLightTheme();
 
     localStorage.getItem("lang") === "en" ? printEnLang() : printKoLang();
-    !localStorage.getItem("layout") || localStorage.getItem("layout") === "simple" ? printSimpleLayout() : printVerboseLayout();
+    if (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple") {
+      printSimpleLayout();
+      document.getElementById("user_layout_thread").classList = "cursor-pointer";
+    } else if (localStorage.getItem("layout") === "verbose") {
+      printVerboseLayout();
+      document.getElementById("user_layout_thread").classList = "cursor-pointer";
+    } else {
+      document.getElementById("user_layout_simple").classList = "cursor-pointer";
+      document.getElementById("user_layout_verbose").classList = "cursor-pointer";
+      document.getElementById("user_layout_thread").classList.add("selected-highlight", "cursor-pointer");
+    }
 }
 
 function getPageInfo() {
@@ -1043,13 +1578,17 @@ function configBlogSearchInVerboseLayout() {
 }
 
 function printDarkTheme() {
-    document.getElementById("user_appearance_darkly").classList.add("selected-highlight", "cursor-pointer");
-    document.getElementById("user_appearance_brightly").classList = "cursor-pointer";
+    const $dark = document.getElementById("user_appearance_darkly");
+    const $light = document.getElementById("user_appearance_brightly");
+    if ($dark) $dark.classList.add("selected-highlight", "cursor-pointer");
+    if ($light) $light.classList = "cursor-pointer";
 }
 
 function printLightTheme() {
-    document.getElementById("user_appearance_darkly").classList = "cursor-pointer";
-    document.getElementById("user_appearance_brightly").classList.add("selected-highlight", "cursor-pointer");
+    const $dark = document.getElementById("user_appearance_darkly");
+    const $light = document.getElementById("user_appearance_brightly");
+    if ($dark) $dark.classList = "cursor-pointer";
+    if ($light) $light.classList.add("selected-highlight", "cursor-pointer");
 }
 
 function printEnLang() {
@@ -1112,17 +1651,25 @@ function changeTheme(theme) {
   const $root = document.documentElement;
   $root.setAttribute("data-theme", theme);
   localStorage.setItem("theme", theme);
+  const $dark = document.getElementById("user_appearance_darkly");
+  const $light = document.getElementById("user_appearance_brightly");
   if (theme === "light") {
-    document.getElementById("user_appearance_darkly").classList = "cursor-pointer";
-    document.getElementById("user_appearance_brightly").classList.add("selected-highlight", "cursor-pointer");
+    if ($dark) $dark.classList = "cursor-pointer";
+    if ($light) $light.classList.add("selected-highlight", "cursor-pointer");
   } else {
-    document.getElementById("user_appearance_brightly").classList = "cursor-pointer";
-    document.getElementById("user_appearance_darkly").classList.add("selected-highlight", "cursor-pointer");
+    if ($light) $light.classList = "cursor-pointer";
+    if ($dark) $dark.classList.add("selected-highlight", "cursor-pointer");
   }
-  if (localStorage.getItem("layout") === "simple") {
-    document.getElementById("user_appearance_darkly").classList.add("hover-font-weight-800");
-    document.getElementById("user_appearance_brightly").classList.add("hover-font-weight-800");
+  if (localStorage.getItem("layout") !== "verbose") {
+    $dark?.classList.add("hover-font-weight-800");
+    $light?.classList.add("hover-font-weight-800");
   }
+  document.querySelectorAll("[data-thread-theme]").forEach(($option) => {
+    const selected = $option.dataset.threadTheme === theme;
+    $option.classList.toggle("selected-highlight", selected);
+    if (selected) $option.setAttribute("aria-current", "true");
+    else $option.removeAttribute("aria-current");
+  });
 }
 
 const autoIndexesAndEnPages = ["projects", "code", "daily"];
@@ -1835,8 +2382,16 @@ function printUseofAITranslating() {
   }
 }
 
+function isIndexPagePath() {
+  const layout = document.documentElement.dataset.htmlLayout;
+  return location.pathname.endsWith("/")
+    || location.pathname.endsWith("/index.html")
+    || layout === "index"
+    || layout === "auto-index";
+}
+
 function toggleIndexGuideInfo() {
-  if (!window.matchMedia('(max-width: 960px)').matches && (location.pathname.endsWith("/") || location.pathname.endsWith("/index.html"))) {
+  if (!window.matchMedia('(max-width: 960px)').matches && isIndexPagePath()) {
     if (!document.getElementById("idx_description_box")) {
       printIdxDescription();
     }

@@ -5,7 +5,7 @@ page-name-ko: 블로그
 page-title: Blog Introduction
 page-title-ko: 블로그에 대한 소개
 createDate: 2026-08-09
-updateDate: 2026-09-04
+updateDate: 2026-12-31
 description: 블로그에 대한 소개
 ---
 
@@ -148,6 +148,26 @@ description: 블로그에 대한 소개
 
 ---
 
+'연속된' 인터페이스에 대한 설명
+
+게시글을 작성된 날짜 또는 수정된 날짜를 기준으로 선형적으로 나열한다.
+
+```text
+블로그 정보 | 게시글 목록 | 검색 및 옵션
+```
+
+홈페이지에서 전체 게시글을 순서대로 표시하며, 특정 카테고리를 클릭하면 해당 카테고리의 게시글만 표시된다.
+
+아카이브와 해맞이처럼 하위 페이지를 갖는 경우엔 인덱스 페이지를 표시한다.
+
+게시글의 내용을 한 번에 표시할 수 없으면 미리보기가 제공되며 해당 게시글을 클릭하여 전체 내용을 볼 수 있다.
+
+펼쳐진 글을 다시 클릭하면 글을 접을 수 있다.
+
+더보기 버튼이 표시되지 않은 글은 펼칠 수 없다.
+
+---
+
 영감을 준 페이지
 
 <a href="https://catern.com" target="_blank" rel="noopener noreferrer">catern</a> 
@@ -174,6 +194,12 @@ description: 블로그에 대한 소개
 
 ![alt text](./images/kimheecheon.png)
 
+<a href="https://kottke.org" target="_blank" rel="noopener noreferrer">kottke.org</a>
+
+게시글을 순차적으로 표시하는 형태를 바탕으로 '연속된' 인터페이스를 추가하였다.
+
+![alt text](./images/kottke.png)
+
 ---
 
 주요 변경 이력
@@ -190,11 +216,11 @@ description: 블로그에 대한 소개
 
 ☑︎ 단순한 인터페이스 추가
 
-◻︎ 아카이브 메뉴 개편
+☑︎ 아카이브 메뉴 수정
 
-◻︎ 기본 레이아웃의 디자인 시스템 설정
+☑︎ 연속된 인터페이스 추가
 
-◻︎ 소스 코드 정리
+◻︎ 연결된 인터페이스 추가
 
 ---
 

@@ -1,7 +1,4 @@
 document.addEventListener("DOMContentLoaded", () => {
-  const audios = Array.from(document.querySelectorAll("audio.archive-audio"));
-  if (audios.length === 0) return;
-
   const initialDocumentTitle = document.title;
   const language = localStorage.getItem("lang");
   const isKorean = language === "ko";
@@ -33,8 +30,13 @@ document.addEventListener("DOMContentLoaded", () => {
       : `${minutes}:${remainingSeconds}`;
   };
 
+  const audios = new Set();
   const usedIds = new Set();
-  audios.forEach((audio, index) => {
+  const initializeAudio = (audio, index) => {
+    if (audio.dataset.archiveAudioInitialized === "true") return;
+    audio.dataset.archiveAudioInitialized = "true";
+    audios.add(audio);
+
     if (usedIds.has(audio.id)) {
       let suffix = index + 1;
       while (usedIds.has(`archive-audio-${suffix}`)) suffix++;
@@ -42,6 +44,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
     if (!audio.id) audio.id = `archive-audio-${index + 1}`;
     usedIds.add(audio.id);
+    audio.removeAttribute("controls");
 
     const player = document.createElement("div");
     player.className = "archive-audio-player";
@@ -158,7 +161,7 @@ document.addEventListener("DOMContentLoaded", () => {
     };
 
     const restoreDocumentTitle = () => {
-      if (audios.some((otherAudio) => !otherAudio.paused && !otherAudio.ended)) return;
+      if (Array.from(audios).some((otherAudio) => !otherAudio.paused && !otherAudio.ended)) return;
       document.title = initialDocumentTitle;
       if ("mediaSession" in navigator && navigator.mediaSession) {
         navigator.mediaSession.playbackState = "paused";
@@ -236,5 +239,21 @@ document.addEventListener("DOMContentLoaded", () => {
     updatePlaybackState();
     audio.classList.add("is-enhanced");
     player.classList.add("is-ready");
-  });
+  };
+
+  const initializeAddedAudios = (node) => {
+    if (node instanceof HTMLAudioElement && node.matches("audio.archive-audio")) {
+      initializeAudio(node, usedIds.size);
+    }
+    node.querySelectorAll?.("audio.archive-audio").forEach((audio) => {
+      initializeAudio(audio, usedIds.size);
+    });
+  };
+
+  initializeAddedAudios(document);
+  new MutationObserver((mutations) => {
+    mutations.forEach((mutation) => {
+      mutation.addedNodes.forEach(initializeAddedAudios);
+    });
+  }).observe(document.body, { childList: true, subtree: true });
 });
