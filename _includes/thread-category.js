@@ -1,24 +1,22 @@
-function getThreadCategoryHref(post, folderIndexByPath) {
-    const category = post.category;
-    if (!category) return null;
+function getThreadCategorySegmentHref(category, folderSegments, folderIndexByPath, language) {
+    const segments = [category, ...folderSegments].filter(Boolean);
+    const folderPath = `/${segments.join("/")}`;
+    const localizedFolderPath = language === "en" ? `${folderPath}/en` : folderPath;
+    const folderIndex = folderIndexByPath?.get(localizedFolderPath) || folderIndexByPath?.get(folderPath);
+    if (folderIndex?.url) return folderIndex.url;
 
-    const pathname = new URL(post.url, window.location.origin).pathname;
-    const segments = pathname.split("/").filter(Boolean).map(decodeURIComponent);
-    const isFolderIndex = pathname.endsWith("/") || pathname.endsWith("/index.html");
-    const folderSegments = pathname.endsWith("/index.html")
-        ? segments.slice(0, -1)
-        : isFolderIndex
-            ? segments
-            : segments.slice(0, -1);
-    if (folderSegments[0] !== category) {
-        return folderIndexByPath?.get(`/${category}`)?.url || `/${category}/`;
-    }
+    return `/${segments.map(encodeURIComponent).join("/")}/`;
+}
 
-    let folderPath = `/${category}`;
-    let categoryIndex = folderIndexByPath?.get(folderPath);
-    folderSegments.slice(1).forEach((segment) => {
-        folderPath += `/${segment}`;
-        categoryIndex = folderIndexByPath?.get(folderPath) || categoryIndex;
+function renderThreadCategoryLinks(container, parts) {
+    const children = [];
+    parts.forEach(({ label, href }, index) => {
+        if (index > 0) children.push(document.createTextNode(" · "));
+        const $link = document.createElement("a");
+        $link.className = "thread-post-category-link";
+        $link.href = href;
+        $link.textContent = label;
+        children.push($link);
     });
-    return categoryIndex?.url || folderIndexByPath?.get(`/${category}`)?.url || `/${category}/`;
+    container.replaceChildren(...children);
 }

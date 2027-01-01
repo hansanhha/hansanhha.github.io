@@ -779,6 +779,10 @@ body::-webkit-scrollbar {
 .thread-post-category {
   display: block;
   color: inherit;
+}
+
+.thread-post-category-link {
+  color: inherit;
   text-decoration: none;
 }
 
@@ -1009,6 +1013,11 @@ body::-webkit-scrollbar {
 }
 
 @media (max-width: 960px) {
+  .common-wrapper {
+    margin-left: 2px;
+    margin-right: 2px;
+  }
+
   .thread-layout-shell {
     grid-template-columns: minmax(0, 1fr);
     gap: 4px;
@@ -1017,7 +1026,7 @@ body::-webkit-scrollbar {
 
   .thread-sidebar {
     position: static;
-    padding: 0 12px;
+    padding: 0 2px;
     gap: 4px;
   }
 
@@ -1106,11 +1115,11 @@ body::-webkit-scrollbar {
   }
 
   .thread-sidebar-settings {
-    order: 3;
+    order: 2;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
     gap: 8px;
-    border-top: 1px solid var(--lang-bg-color);
+    border-bottom: 1px solid var(--lang-bg-color);
     min-height: 0;
     padding-top: 8px;
     padding-bottom: 8px;
@@ -1125,21 +1134,26 @@ body::-webkit-scrollbar {
 
   .thread-post-navigation {
     position: fixed;
-    right: calc(12px + env(safe-area-inset-right, 0px));
+    right: calc(4px + env(safe-area-inset-right, 0px));
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     z-index: 1000;
     margin: 0;
   }
 
   .thread-main {
-    order: 2;
+    order: 3;
     min-height: auto;
     border-left: 0;
     border-right: 0;
   }
 
   .thread-post {
-    padding: 16px 8px;
+    padding: 16px 4px;
+  }
+
+  .thread-folder-index {
+    padding-right: 4px;
+    padding-left: 4px;
   }
 
   .thread-post .images-list img {

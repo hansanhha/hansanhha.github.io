@@ -4,8 +4,8 @@ function listPostsInThreadLayout($latestPostsBox, jsonData, locale, options, con
     const requestedYear = new URLSearchParams(window.location.search).get("thread-year");
     const selectedYear = /^\d{4}$/.test(requestedYear || "") ? requestedYear : null;
     const feedURL = `${window.location.pathname}${window.location.search}${window.location.hash}`;
-    const showPostCategory = !config.preFiltered && ["/", "/index.html"].includes(window.location.pathname);
-    const folderIndexByPath = showPostCategory ? getThreadFolderIndexNames(jsonData) : new Map();
+    const folderIndexPosts = [...jsonData, ...(config.blogStatsPosts || [])];
+    const folderIndexByPath = getThreadFolderIndexNames(folderIndexPosts);
     const sortAscending = /^\/sunrise(?:\/|$)/.test(window.location.pathname);
 
     const getCandidates = (posts) => posts.filter((post) => {
@@ -88,7 +88,7 @@ function listPostsInThreadLayout($latestPostsBox, jsonData, locale, options, con
             nextPostIndex += nextPosts.length;
             nextPosts.forEach((post) => {
                 $feed.insertBefore(
-                    createThreadPost(post, language, locale, options, feedURL, showPostCategory, folderIndexByPath),
+                    createThreadPost(post, language, locale, options, feedURL, folderIndexByPath),
                     $sentinel
                 );
             });
@@ -154,7 +154,7 @@ function listPostsInThreadLayout($latestPostsBox, jsonData, locale, options, con
     renderPosts(initialQuery);
 }
 
-function createThreadPost(post, language, locale, options, feedURL, showCategory, folderIndexByPath) {
+function createThreadPost(post, language, locale, options, feedURL, folderIndexByPath) {
     const $article = document.createElement("article");
     const $header = document.createElement("div");
     const $date = document.createElement("div");
@@ -190,12 +190,11 @@ function createThreadPost(post, language, locale, options, feedURL, showCategory
     $header.className = "thread-post-header";
     if (startsWithParagraph) $header.classList.add("thread-post-header-collapsed");
     $date.className = "thread-post-date";
-    const categoryLabel = getThreadPostCategoryLabel(post, language, folderIndexByPath);
-    if (showCategory && categoryLabel) {
-        const $category = document.createElement("a");
+    const categoryParts = getThreadPostCategoryParts(post, language, folderIndexByPath);
+    if (categoryParts.length > 0) {
+        const $category = document.createElement("span");
         $category.className = "thread-post-category";
-        $category.href = getThreadCategoryHref(post, folderIndexByPath);
-        $category.textContent = categoryLabel;
+        renderThreadCategoryLinks($category, categoryParts);
         $date.append($category);
         if (post.createDate || post.updateDate || post.date) {
             $date.appendChild(document.createTextNode(" "));
@@ -214,10 +213,6 @@ function createThreadPost(post, language, locale, options, feedURL, showCategory
     } else if (postDate) {
         appendDate(postDate, post.updateDate ? (language === "ko" ? "수정 " : "Updated ") : "");
     }
-    if (post.updateDate) {
-        $date.title = language === "ko" ? "마지막 수정일" : "Last updated";
-    }
-
     $title.className = "thread-post-title";
     $title.textContent = title || "";
     if (hasMore) {
@@ -497,10 +492,12 @@ function populateThreadBlogUpdateInfo(content) {
 
 function prepareThreadContent(content, postURL, preview = false) {
     content.querySelectorAll("script").forEach((script) => script.remove());
+    content.querySelectorAll("svg title").forEach((title) => title.remove());
     const contentElements = [content, ...content.querySelectorAll("*")];
     contentElements.forEach((element) => {
         Array.from(element.attributes).forEach((attribute) => {
-            if (attribute.name.toLowerCase().startsWith("on")) {
+            const attributeName = attribute.name.toLowerCase();
+            if (attributeName === "title" || attributeName.startsWith("on")) {
                 element.removeAttribute(attribute.name);
             }
         });
@@ -658,8 +655,13 @@ function getThreadFolderIndexNames(posts) {
     return folderIndexByPath;
 }
 
-function getThreadPostCategoryLabel(post, language, folderIndexByPath) {
+function getThreadPostCategoryParts(post, language, folderIndexByPath) {
+    if (!post.category) return [];
     const category = getThreadCategoryName(post.category, language);
+    const parts = [{
+        label: category,
+        href: getThreadCategorySegmentHref(post.category, [], folderIndexByPath, language),
+    }];
     const pathname = new URL(post.url, window.location.origin).pathname;
     const pathSegments = pathname
         .split("/")
@@ -674,12 +676,14 @@ function getThreadPostCategoryLabel(post, language, folderIndexByPath) {
         ? post.subcategoryKo || post.subcategory
         : post.subcategory || post.subcategoryKo;
     let folderPath = `/${post.category}`;
-    const folderNames = folderSegments.map((segment, index) => {
+    folderSegments.forEach((segment, index) => {
         folderPath += `/${segment}`;
-        const folderIndex = folderIndexByPath.get(folderPath);
+        const localizedFolderPath = language === "en" ? `${folderPath}/en` : folderPath;
+        const folderIndex = folderIndexByPath.get(localizedFolderPath) || folderIndexByPath.get(folderPath);
         const displayedName = language === "ko"
             ? folderIndex?.pagenameKo || folderIndex?.pagename || folderIndex?.title
             : folderIndex?.pagename || folderIndex?.pagenameKo || folderIndex?.title;
+        let label;
         if (displayedName) {
             const categoryPrefix = category.toLocaleLowerCase();
             const remainder = displayedName.slice(category.length);
@@ -688,11 +692,20 @@ function getThreadPostCategoryLabel(post, language, folderIndexByPath) {
                 && /^[\s·]/.test(remainder)
             ) {
                 const folderName = remainder.replace(/^[\s·]+/, "");
-                if (folderName) return folderName;
+                if (folderName) label = folderName;
             }
-            return displayedName;
+            if (!label) label = displayedName;
         }
-        return index === 0 && subcategory ? subcategory : segment;
+        if (!label) label = index === 0 && subcategory ? subcategory : segment;
+        parts.push({
+            label,
+            href: getThreadCategorySegmentHref(
+                post.category,
+                folderSegments.slice(0, index + 1),
+                folderIndexByPath,
+                language
+            ),
+        });
     });
-    return [category, ...folderNames].filter(Boolean).join(" · ");
+    return parts.filter(({ label }) => label);
 }

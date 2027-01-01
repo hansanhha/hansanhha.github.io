@@ -178,7 +178,6 @@ function renderThreadLayout() {
     $button.type = "button";
     $button.textContent = arrow;
     $button.setAttribute("aria-label", label);
-    $button.title = label;
     $button.addEventListener("click", () => {
       const $activePost = document.querySelector(".thread-post[data-thread-active='true']");
       if (!$activePost) return;
@@ -231,10 +230,19 @@ function renderThreadLayout() {
     $main.appendChild($siteContent);
   }
   $layout.append($intro, $main, $settings);
+  $layout.querySelectorAll("[title]").forEach(($element) => $element.removeAttribute("title"));
+  $layout.querySelectorAll("svg title").forEach(($element) => $element.remove());
   $commonWrapper.replaceChildren($layout);
   fetchBlogInfo();
   configHTMLElements();
-  if (!["main", "index", "auto-index"].includes(document.documentElement.dataset.htmlLayout)) {
+  const htmlLayout = document.documentElement.dataset.htmlLayout;
+  const statsIndexPath = window.location.pathname
+    .replace(/\/index\.html$/, "")
+    .replace(/\/+$/, "")
+    .replace(/\/en$/, "");
+  const timelineLoadsBlogStats = htmlLayout === "main"
+    || (htmlLayout === "auto-index" && !["/archive", "/sunrise"].includes(statsIndexPath));
+  if (!timelineLoadsBlogStats) {
     loadThreadBlogStatsFromSearch();
   }
 }
@@ -339,21 +347,40 @@ function updateThreadBlogStats(posts, language) {
   const $postLinks = document.createElement("div");
   $postLinks.className = "thread-blog-stat-links";
   [
-    [oldestPost, language === "ko" ? "처음으로 작성된 글" : "First post"],
-    [newestPost, language === "ko" ? "마지막으로 작성된 글" : "Last post"],
-  ].forEach(([post, label]) => {
+    [
+      oldestPost,
+      language === "ko" ? "처음으로 작성된 글" : "First post",
+      language === "ko" ? "첫 글" : "First",
+    ],
+    [
+      newestPost,
+      language === "ko" ? "마지막으로 작성된 글" : "Last post",
+      language === "ko" ? "마지막 글" : "Last",
+    ],
+  ].forEach(([post, desktopLabel, mobileLabel]) => {
     if (!post) return;
     const $link = document.createElement("a");
     const title = language === "ko"
       ? post.pagenameKo || post.pagename || post.title
       : post.pagename || post.title;
     $link.href = post.url;
-    $link.textContent = label;
-    if (title) {
-      $link.setAttribute("aria-label", `${label}: ${title}`);
-    }
+    $link.dataset.desktopLabel = desktopLabel;
+    $link.dataset.mobileLabel = mobileLabel;
+    $link.dataset.postTitle = title || "";
     $postLinks.appendChild($link);
   });
+  const mobileLayout = window.matchMedia("(max-width: 960px)");
+  const updatePostLinkLabels = () => {
+    $postLinks.querySelectorAll("a").forEach(($link) => {
+      const label = mobileLayout.matches ? $link.dataset.mobileLabel : $link.dataset.desktopLabel;
+      $link.textContent = label;
+      if ($link.dataset.postTitle) {
+        $link.setAttribute("aria-label", `${label}: ${$link.dataset.postTitle}`);
+      }
+    });
+  };
+  updatePostLinkLabels();
+  mobileLayout.addEventListener("change", updatePostLinkLabels);
   const years = Array.from(new Set(posts.map((post) => {
     const date = new Date(post.createDate || post.date || post.updateDate || "");
     return Number.isNaN(date.getTime()) ? null : date.getFullYear();
@@ -412,16 +439,23 @@ function updateThreadPageCategory(posts, language) {
     if (folderPath) folderIndexByPath.set(folderPath, post);
   });
 
-  $category.href = getThreadCategoryHref({ category, url: pathname }, folderIndexByPath);
   const categoryLabel = language === "ko" ? localize(category) : capitalize(category);
   const subcategory = document.querySelector("meta[subcategory]")?.getAttribute("subcategory");
+  const categoryParts = [{
+    label: categoryLabel,
+    href: getThreadCategorySegmentHref(category, [], folderIndexByPath, language),
+  }];
   let folderPath = `/${category}`;
-  const folderNames = folderSegments.map((segment, index) => {
+  const pathPrefixes = [];
+  folderSegments.forEach((segment, index) => {
     folderPath += `/${segment}`;
-    const folderIndex = folderIndexByPath.get(folderPath);
+    pathPrefixes.push(segment);
+    const localizedFolderPath = language === "en" ? `${folderPath}/en` : folderPath;
+    const folderIndex = folderIndexByPath.get(localizedFolderPath) || folderIndexByPath.get(folderPath);
     const displayedName = language === "ko"
       ? folderIndex?.pagenameKo || folderIndex?.pagename || folderIndex?.title
       : folderIndex?.pagename || folderIndex?.pagenameKo || folderIndex?.title;
+    let label;
     if (displayedName) {
       const remainder = displayedName.slice(categoryLabel.length);
       if (
@@ -429,16 +463,20 @@ function updateThreadPageCategory(posts, language) {
         && /^[\s·]/.test(remainder)
       ) {
         const folderName = remainder.replace(/^[\s·]+/, "");
-        if (folderName) return folderName;
+        if (folderName) label = folderName;
       }
-      return displayedName;
+      if (!label) label = displayedName;
     }
-    if (index === 0 && subcategory) {
-      return language === "ko" ? localize(subcategory) : capitalize(subcategory);
+    if (!label && index === 0 && subcategory) {
+      label = language === "ko" ? localize(subcategory) : capitalize(subcategory);
     }
-    return language === "ko" ? localize(segment) : capitalize(segment);
+    if (!label) label = language === "ko" ? localize(segment) : capitalize(segment);
+    categoryParts.push({
+      label,
+      href: getThreadCategorySegmentHref(category, pathPrefixes, folderIndexByPath, language),
+    });
   });
-  $category.textContent = [categoryLabel, ...folderNames].filter(Boolean).join(" · ");
+  renderThreadCategoryLinks($category, categoryParts);
 }
 
 function formatThreadRelativeUpdate(timestamp, language) {
@@ -501,17 +539,35 @@ function createThreadPageHeader() {
 
   const category = document.querySelector("meta[category]")?.getAttribute("category");
   if (category) {
-    const $category = document.createElement("a");
+    const $category = document.createElement("span");
     const subcategory = document.querySelector("meta[subcategory]")?.getAttribute("subcategory");
     const categoryLabel = language === "ko" ? localize(category) : capitalize(category);
-    const subcategoryLabel = subcategory
-      ? language === "ko" ? localize(subcategory) : capitalize(subcategory)
-      : "";
     $date.className = "thread-post-date";
     $category.className = "thread-post-category";
     $category.classList.add("thread-page-category");
-    $category.href = `/${category}/`;
-    $category.textContent = [categoryLabel, subcategoryLabel].filter(Boolean).join(" · ");
+    const pathname = window.location.pathname;
+    const pathSegments = pathname.split("/").filter(Boolean).map(decodeURIComponent);
+    const isFolderIndex = pathname.endsWith("/") || pathname.endsWith("/index.html");
+    const folderSegments = pathSegments[0] === category
+      ? pathSegments.slice(1, isFolderIndex && !pathname.endsWith("/index.html") ? undefined : -1)
+          .filter((segment) => segment !== "en")
+      : [];
+    const categoryParts = [{
+      label: categoryLabel,
+      href: getThreadCategorySegmentHref(category, [], new Map(), language),
+    }];
+    const visibleFolderSegments = folderSegments.length > 0 ? folderSegments : (subcategory ? [subcategory] : []);
+    const pathPrefixes = [];
+    visibleFolderSegments.forEach((segment, index) => {
+      pathPrefixes.push(segment);
+      categoryParts.push({
+        label: index === 0 && subcategory
+          ? language === "ko" ? localize(subcategory) : capitalize(subcategory)
+          : language === "ko" ? localize(segment) : capitalize(segment),
+        href: getThreadCategorySegmentHref(category, pathPrefixes, new Map(), language),
+      });
+    });
+    renderThreadCategoryLinks($category, categoryParts);
     $date.appendChild($category);
   }
 
@@ -533,7 +589,6 @@ function createThreadPageHeader() {
         $date.appendChild(document.createTextNode(" · "));
       }
       appendDate(updateDate, language === "ko" ? "수정 " : "Updated ");
-      $date.title = language === "ko" ? "마지막 수정일" : "Last updated";
     } else {
       appendDate(updateDate || createDate, updateDate ? (language === "ko" ? "수정 " : "Updated ") : "");
     }
