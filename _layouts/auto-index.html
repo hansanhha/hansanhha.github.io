@@ -28,11 +28,11 @@
 <script>
 {% include archive-text.js %}
 {% include thread-posts.js %}
-const selectedLayout = localStorage.getItem("layout");
+const selectedLayout = localStorage.getItem("layout") || "thread";
 const currentIndexPath = location.pathname.replace(/(?:\/en)?\/index\.html$/, "").replace(/\/+$/, "");
 const showFolderIndex = ["/archive", "/sunrise"].includes(currentIndexPath);
 if (selectedLayout === "thread" && !showFolderIndex) loadIndexInThreadLayout();
-else if (!selectedLayout || selectedLayout === "simple" || selectedLayout === "thread") loadIndexInSimpleLayout();
+else if (selectedLayout === "simple" || selectedLayout === "thread") loadIndexInSimpleLayout();
 else loadIndexByCategoryInVerboseLayout();
 
 async function loadIndexInThreadLayout() {
@@ -95,7 +95,7 @@ async function loadIndexInSimpleLayout() {
 
         if (categorisedIndexes.length === 0) {
             const $none = document.createElement("div");
-            if (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple") {
+            if (localStorage.getItem("layout") === "simple") {
                 $none.style.fontSize = window.matchMedia('(max-width: 960px)').matches ? "48px" : "64px";
                 $none.style.fontWeight = "600";
             }
@@ -244,7 +244,7 @@ async function loadIndexByCategoryInVerboseLayout() {
 
         if (categorisedIndexes.length === 0) {
             const $none = document.createElement("p");
-            if (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple") {
+            if (localStorage.getItem("layout") === "simple") {
                 $none.style.fontSize = window.matchMedia('(max-width: 960px)').matches ? "48px" : "64px";
                 $none.style.fontWeight = "600";
             }

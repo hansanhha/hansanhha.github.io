@@ -192,8 +192,9 @@ function createThreadPost(post, language, locale, options, feedURL, showCategory
     $date.className = "thread-post-date";
     const categoryLabel = getThreadPostCategoryLabel(post, language, folderIndexByPath);
     if (showCategory && categoryLabel) {
-        const $category = document.createElement("span");
+        const $category = document.createElement("a");
         $category.className = "thread-post-category";
+        $category.href = getThreadCategoryHref(post, folderIndexByPath);
         $category.textContent = categoryLabel;
         $date.append($category);
         if (post.createDate || post.updateDate || post.date) {
@@ -279,13 +280,7 @@ function createThreadPost(post, language, locale, options, feedURL, showCategory
             prepareThreadContent(importedContent, postURL);
             $expandedContent.replaceChildren(importedContent);
             contentLoaded = true;
-            if (expanded) {
-                const scrollPosition = window.scrollY;
-                $excerpt.remove();
-                requestAnimationFrame(() => {
-                    if (expanded) window.scrollTo({ top: scrollPosition, behavior: "instant" });
-                });
-            }
+            if (expanded) $excerpt.remove();
         } catch (error) {
             console.error("Unable to load expanded post content", error);
             $expandedContent.textContent = language === "ko"
@@ -296,7 +291,6 @@ function createThreadPost(post, language, locale, options, feedURL, showCategory
         }
     };
     const toggleExpanded = () => {
-        const scrollPosition = window.scrollY;
         expanded = !expanded;
         $header.classList.toggle("thread-post-header-collapsed", !expanded && startsWithParagraph);
         if (expanded) {
@@ -307,9 +301,6 @@ function createThreadPost(post, language, locale, options, feedURL, showCategory
             loadExpandedContent();
             updateThreadPostNavigation($article, true);
             history.replaceState(history.state, "", $article.dataset.threadPostUrl);
-            requestAnimationFrame(() => {
-                window.scrollTo({ top: scrollPosition, behavior: "instant" });
-            });
         } else {
             $expandedContent.hidden = true;
             $article.insertBefore($excerpt, $expandedContent);
@@ -325,13 +316,8 @@ function createThreadPost(post, language, locale, options, feedURL, showCategory
                     window.scrollBy({ top: scrollOffset, behavior: "smooth" });
                 });
             } else if (window.matchMedia("(max-width: 960px)").matches) {
-                let $nextPost = $article.nextElementSibling;
-                while ($nextPost && !$nextPost.matches(".thread-post")) {
-                    $nextPost = $nextPost.nextElementSibling;
-                }
-                const $scrollTarget = $nextPost || $article;
                 requestAnimationFrame(() => {
-                    $scrollTarget.scrollIntoView({ behavior: "smooth", block: "start" });
+                    $article.scrollIntoView({ behavior: "smooth", block: "nearest" });
                 });
             }
         }
@@ -529,6 +515,12 @@ function prepareThreadContent(content, postURL, preview = false) {
                     : ["http:", "https:", "data:"];
                 if (allowedProtocols.includes(resolvedURL.protocol)) {
                     element.setAttribute(attributeName, resolvedURL.href);
+                    if (attributeName === "href" && element.tagName.toLowerCase() === "a") {
+                        const isExternalURL = ["http:", "https:"].includes(resolvedURL.protocol)
+                            && resolvedURL.origin !== window.location.origin;
+                        if (isExternalURL) element.dataset.threadExternalLink = "true";
+                        else element.removeAttribute("data-thread-external-link");
+                    }
                 } else {
                     element.removeAttribute(attributeName);
                 }
@@ -540,6 +532,7 @@ function prepareThreadContent(content, postURL, preview = false) {
     });
 
     content.querySelectorAll("img").forEach((image) => {
+        image.style.removeProperty("height");
         image.loading = "lazy";
     });
     content.querySelectorAll("video").forEach((video) => {

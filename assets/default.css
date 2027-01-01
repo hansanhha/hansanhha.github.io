@@ -571,6 +571,12 @@ body::-webkit-scrollbar {
   margin-top: 8px;
 }
 
+.thread-blog-stat-update-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .thread-blog-stat-links {
   display: flex;
   flex-direction: column;
@@ -772,6 +778,22 @@ body::-webkit-scrollbar {
 
 .thread-post-category {
   display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.thread-post-excerpt a,
+.thread-post-full-content a {
+  font-weight: 600;
+}
+
+.thread-post-excerpt a[data-thread-external-link="true"]::after,
+.thread-post-full-content a[data-thread-external-link="true"]::after {
+  content: " ↗";
+  display: inline-block;
+  margin-inline: 3px;
+  font-size: 0.8em;
+  font-weight: 400;
 }
 
 .thread-post-excerpt {
@@ -811,6 +833,40 @@ body::-webkit-scrollbar {
 .thread-post-full-content video {
   max-width: 100%;
   height: auto;
+}
+
+.thread-post .thread-post-excerpt img,
+.thread-post .thread-post-full-content img {
+  width: auto;
+  max-width: 100%;
+  max-height: 80vh;
+  height: auto;
+  object-fit: contain;
+}
+
+.thread-post .images-list img {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  height: min(700px, 75vh);
+  object-fit: contain;
+}
+
+.thread-post .images-list {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.thread-post #image-container,
+.thread-post #image-container > div {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .thread-post-toggle {
@@ -955,22 +1011,22 @@ body::-webkit-scrollbar {
 @media (max-width: 960px) {
   .thread-layout-shell {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: 4px;
     padding: 0;
   }
 
   .thread-sidebar {
     position: static;
     padding: 0 12px;
+    gap: 4px;
   }
 
   .thread-sidebar-intro {
     flex-direction: column;
     align-items: flex-start;
-    gap: 8px;
-    padding-top: 12px;
+    gap: 4px;
+    padding-top: 8px;
     text-align: left;
-    border-bottom: 1px solid var(--lang-bg-color);
   }
 
   .thread-brand-heading {
@@ -979,11 +1035,14 @@ body::-webkit-scrollbar {
   }
 
   .thread-sidebar-intro-text {
+    line-height: 1.3;
     text-align: left;
     white-space: normal;
   }
 
   .thread-blog-stats {
+    gap: 4px;
+    line-height: 1.35;
     text-align: left;
   }
 
@@ -992,6 +1051,24 @@ body::-webkit-scrollbar {
   .thread-blog-stat-years {
     flex-direction: row;
     flex-wrap: wrap;
+  }
+
+  .thread-blog-stat-update-links {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    row-gap: 4px;
+  }
+
+  .thread-blog-last-update,
+  .thread-blog-stat-links,
+  .thread-blog-stat-years {
+    margin-top: 0;
+  }
+
+  .thread-blog-last-update::after {
+    content: ", ";
   }
 
   .thread-blog-stat-links,
@@ -1029,24 +1106,29 @@ body::-webkit-scrollbar {
   }
 
   .thread-sidebar-settings {
-    order: 1;
+    order: 3;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-    gap: 12px;
+    gap: 8px;
     border-top: 1px solid var(--lang-bg-color);
     min-height: 0;
-    padding-top: 12px;
-    padding-bottom: 12px;
+    padding-top: 8px;
+    padding-bottom: 8px;
   }
 
   .thread-search-form {
     grid-column: 1 / -1;
+    width: 100%;
+    margin: 0;
+    padding-bottom: 6px;
   }
 
   .thread-post-navigation {
-    justify-self: start;
-    position: static;
-    margin-top: 40vh;
+    position: fixed;
+    right: calc(12px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    z-index: 1000;
+    margin: 0;
   }
 
   .thread-main {
@@ -1054,6 +1136,14 @@ body::-webkit-scrollbar {
     min-height: auto;
     border-left: 0;
     border-right: 0;
+  }
+
+  .thread-post {
+    padding: 16px 8px;
+  }
+
+  .thread-post .images-list img {
+    height: min(420px, 55vh);
   }
 }
 

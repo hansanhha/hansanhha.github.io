@@ -1,4 +1,5 @@
 <script>
+{% include thread-category.js %}
 document.documentElement.setAttribute("data-html-layout", "{{ page.layout }}");
 let threadBlogUpdateInfoPromise;
 
@@ -9,9 +10,9 @@ if (!document.getElementById("not-found")) {
 init();
 
 function init() {
+  if (!localStorage.getItem("layout")) localStorage.setItem("layout", "thread");
   handleEmptyContent();
 
-  if (!localStorage.getItem("layout")) renderSimpleLayout();
   if (localStorage.getItem("layout") === "thread") renderThreadLayout();
   else if (localStorage.getItem("layout") === "verbose") renderVerboseLayout();
   else renderSimpleLayout();
@@ -128,9 +129,9 @@ function renderThreadLayout() {
   };
 
   addOptionGroup([
+    { labelKo: "연속된", labelEn: "Continuous", onClick: () => changeLayout("thread"), selected: localStorage.getItem("layout") === "thread" },
     { labelKo: "단순한", labelEn: "Simple", onClick: () => changeLayout("simple"), selected: localStorage.getItem("layout") === "simple" },
     { labelKo: "상세한", labelEn: "Verbose", onClick: () => changeLayout("verbose"), selected: localStorage.getItem("layout") === "verbose" },
-    { labelKo: "연속된", labelEn: "Continuous", onClick: () => changeLayout("thread"), selected: true },
   ]);
   const threadColorOptions = [
     { labelKo: "밝게", labelEn: "Brightly", onClick: () => changeTheme("light"), selected: document.documentElement.getAttribute("data-theme") === "light", theme: "light" },
@@ -188,6 +189,17 @@ function renderThreadLayout() {
   });
   $postNavigation.appendChild($postNavigationItems);
   $settings.appendChild($postNavigation);
+
+  const mobileLayout = window.matchMedia("(max-width: 960px)");
+  const updateSearchFormPlacement = () => {
+    if (mobileLayout.matches) {
+      $intro.insertBefore($searchForm, $introText);
+    } else {
+      $settings.insertBefore($searchForm, $settings.firstChild);
+    }
+  };
+  updateSearchFormPlacement();
+  mobileLayout.addEventListener("change", updateSearchFormPlacement);
 
   const $pageHeader = createThreadPageHeader();
   if ($pageHeader) {
@@ -338,7 +350,6 @@ function updateThreadBlogStats(posts, language) {
     $link.href = post.url;
     $link.textContent = label;
     if (title) {
-      $link.title = title;
       $link.setAttribute("aria-label", `${label}: ${title}`);
     }
     $postLinks.appendChild($link);
@@ -357,12 +368,15 @@ function updateThreadBlogStats(posts, language) {
     if (String(year) === selectedYear) $link.setAttribute("aria-current", "true");
     $years.appendChild($link);
   });
+  const $updateAndLinks = document.createElement("div");
+  $updateAndLinks.className = "thread-blog-stat-update-links";
+  $updateAndLinks.append($lastUpdate, $postLinks);
   const cachedTimestamp = localStorage.getItem("lastUpdateTimestamp");
   const cachedRelativeDate = cachedTimestamp
     ? formatThreadRelativeUpdate(cachedTimestamp, language)
     : null;
   $lastUpdate.textContent = `${lastUpdateLabel}${cachedRelativeDate || (language === "ko" ? "불러오는 중" : "Loading")}`;
-  const statsElements = [$counts, $lastUpdate, $postLinks];
+  const statsElements = [$counts, $updateAndLinks];
   if (years.length > 0) statsElements.push($years);
   $stats.replaceChildren(...statsElements);
 
@@ -398,6 +412,7 @@ function updateThreadPageCategory(posts, language) {
     if (folderPath) folderIndexByPath.set(folderPath, post);
   });
 
+  $category.href = getThreadCategoryHref({ category, url: pathname }, folderIndexByPath);
   const categoryLabel = language === "ko" ? localize(category) : capitalize(category);
   const subcategory = document.querySelector("meta[subcategory]")?.getAttribute("subcategory");
   let folderPath = `/${category}`;
@@ -486,7 +501,7 @@ function createThreadPageHeader() {
 
   const category = document.querySelector("meta[category]")?.getAttribute("category");
   if (category) {
-    const $category = document.createElement("span");
+    const $category = document.createElement("a");
     const subcategory = document.querySelector("meta[subcategory]")?.getAttribute("subcategory");
     const categoryLabel = language === "ko" ? localize(category) : capitalize(category);
     const subcategoryLabel = subcategory
@@ -495,6 +510,7 @@ function createThreadPageHeader() {
     $date.className = "thread-post-date";
     $category.className = "thread-post-category";
     $category.classList.add("thread-page-category");
+    $category.href = `/${category}/`;
     $category.textContent = [categoryLabel, subcategoryLabel].filter(Boolean).join(" · ");
     $date.appendChild($category);
   }
@@ -531,7 +547,7 @@ function handleEmptyContent() {
   const $empty = document.getElementById("empty");
   const $pageContentWrapper = document.getElementById("page-content-wrapper");
   const $mainContent = document.getElementsByClassName("main-content");
-  if ($empty && (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple")) {
+  if ($empty && localStorage.getItem("layout") === "simple") {
     $empty.classList.add("page-guide-font-simple-layout");
   }
   if ($empty) {
@@ -539,7 +555,7 @@ function handleEmptyContent() {
   } else if (window.location.pathname !== "/" && $pageContentWrapper && $pageContentWrapper.childElementCount === 0) {
       const $span = document.createElement("div");
       $span.id = "empty-span";
-      if (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple") {
+      if (localStorage.getItem("layout") === "simple") {
         $span.classList.add("page-guide-font-simple-layout");
       } else {
         $span.classList.remove("page-guide-font-simple-layout");  
@@ -551,7 +567,7 @@ function handleEmptyContent() {
   } else if ($mainContent && $mainContent[0] && $mainContent[0].childElementCount === 0) {
       const $span = document.createElement("div");
       $span.id = "empty-span";
-      if (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple") {
+      if (localStorage.getItem("layout") === "simple") {
         $span.classList.add("page-guide-font-simple-layout");
       } else {
         $span.classList.remove("page-guide-font-simple-layout");  
@@ -720,9 +736,9 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
     $light.classList.add("cursor-pointer", "hover-font-weight-800");
   }
 
-  const selectedLayout = localStorage.getItem("layout") || "simple";
-  [$simple, $verbose, $thread].forEach(($layoutOption, index) => {
-    const layouts = ["simple", "verbose", "thread"];
+  const selectedLayout = localStorage.getItem("layout") || "thread";
+  [$thread, $simple, $verbose].forEach(($layoutOption, index) => {
+    const layouts = ["thread", "simple", "verbose"];
     $layoutOption.classList.add("cursor-pointer", "hover-font-weight-800");
     if (layouts[index] === selectedLayout) $layoutOption.classList.add("selected-highlight");
   });
@@ -740,9 +756,9 @@ function printBlogInfoInSimpleLayout(title, parentIndexName, pageDesc) {
     $categoriesBox.appendChild($categories);
     $categories.classList.add("cursor-pointer", "hover-font-weight-800");
   }
+  $layoutBox.appendChild($thread);
   $layoutBox.appendChild($simple);
   $layoutBox.appendChild($verbose);
-  $layoutBox.appendChild($thread);
   $langBox.appendChild($en);
   $langBox.appendChild($ko);
   $themeBox.appendChild($light);
@@ -1197,8 +1213,8 @@ function setBlogDefaultConfigs() {
   }
 
   if (!localStorage.getItem("layout")) { 
-    localStorage.setItem("layout", "simple");
-    document.documentElement.setAttribute("data-layout", "simple");
+    localStorage.setItem("layout", "thread");
+    document.documentElement.setAttribute("data-layout", "thread");
   } else if (localStorage.getItem("layout") === "simple") {
     document.documentElement.setAttribute("data-layout", "simple");
   } else if (localStorage.getItem("layout") === "verbose") {
@@ -1310,7 +1326,7 @@ function markBlogSettingsInVerboseLayout() {
     : (window.matchMedia("(prefers-color-scheme: dark)").matches) ? printDarkTheme() : printLightTheme();
 
     localStorage.getItem("lang") === "en" ? printEnLang() : printKoLang();
-    if (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple") {
+    if (localStorage.getItem("layout") === "simple") {
       printSimpleLayout();
       document.getElementById("user_layout_thread").classList = "cursor-pointer";
     } else if (localStorage.getItem("layout") === "verbose") {
@@ -1414,7 +1430,7 @@ function configHTMLElements() {
   const hyperlinks = Array.from(document.getElementsByTagName("a"));
 
   let $pageContentWrapper;
-  if (htmlLayout === "index" && (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple")) {
+  if (htmlLayout === "index" && localStorage.getItem("layout") === "simple") {
     $pageContentWrapper = document.getElementById("page-content-wrapper");
     $pageContentWrapper.querySelectorAll("p").forEach($p => $p.remove());
     const $emptyBox = document.createElement("div");
@@ -1425,13 +1441,13 @@ function configHTMLElements() {
     $pageContentWrapper.style.gap = "16px";
   }
   hyperlinks.forEach((link) => {
-      if (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple") {
+      if (localStorage.getItem("layout") === "simple") {
 
         if (!location.pathname.startsWith("/sunrise") && htmlLayout !== "index") {
           link.classList.add("link-simple-layout");
         }
 
-        if (htmlLayout === "index" && (!localStorage.getItem("layout") || localStorage.getItem("layout") === "simple")) {
+        if (htmlLayout === "index" && localStorage.getItem("layout") === "simple") {
           const $postBox = document.createElement("div");
           const $postLinkSimpleLayout = document.createElement("div");
           const $postLink = document.createElement("div");
