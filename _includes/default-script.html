@@ -223,6 +223,7 @@ function renderThreadLayout() {
     $commonWrapper.replaceChildren($layout);
     fetchBlogInfo();
     configHTMLElements();
+    loadThreadBlogStatsFromSearch();
     return;
   }
 
