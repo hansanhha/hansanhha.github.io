@@ -14,3 +14,5 @@ title-name-ko: 25차례, 20곳
 [2025](/sunrise/2025/)
 
 [2026](/sunrise/2026/)
+
+[2027](/sunrise/2027/)

@@ -1,7 +1,7 @@
 ---
 layout: sunrise
 prev-link: November
-next-link: 
+next-link: ../2027/January
 page-name: December - Itaewon Antiques Street
 page-name-ko: 12월 - 이태원 앤틱가구거리
 nomiation: Itaewon Antiques Street
