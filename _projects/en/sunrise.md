@@ -16,7 +16,7 @@ Address: <a href="https://hansanhha.github.io/sunrise" target="_blank" rel="noop
 
 ---
 
-27 Times, 22 Places
+29 Times, 24 Places
 
 Seoul Mongchontoseong Earthen Fortification [January 2024](https://hansanhha.github.io/sunrise/2024/January) [June 2026](https://hansanhha.github.io/sunrise/2026/June)
 
@@ -61,5 +61,9 @@ Dongnimmun Arch [September 2026](https://hansanhha.github.io/sunrise/2026/Septem
 Gwanghwamun [October 2026](https://hansanhha.github.io/sunrise/2026/October)
 
 Noeul Park [November 2026](https://hansanhha.github.io/sunrise/2026/November)
+
+Itaewon Antiques Street [December 2026](https://hansanhha.github.io/sunrise/2026/December)
+
+Seongsu Pedestrian Overpass [January 2027](https://hansanhha.github.io/sunrise/2027/January)
 
 ---

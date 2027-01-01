@@ -824,6 +824,22 @@ body::-webkit-scrollbar {
   line-height: var(--main-content-p);
 }
 
+.thread-not-found {
+  min-height: 40vh;
+  justify-content: center;
+  text-align: center;
+}
+
+.thread-not-found #not-found {
+  margin: 0 0 8px;
+  font-size: 40px;
+  font-weight: 700;
+}
+
+.thread-not-found #not-found-text {
+  font-size: 18px;
+}
+
 .thread-post .archive-text {
   display: block;
   max-width: 100%;
@@ -1028,28 +1044,36 @@ body::-webkit-scrollbar {
     position: static;
     padding: 0 2px;
     gap: 4px;
+    font-size: 17px;
   }
 
   .thread-sidebar-intro {
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
     align-items: flex-start;
-    gap: 4px;
+    column-gap: 8px;
+    row-gap: 4px;
     padding-top: 8px;
+    padding-bottom: 6px;
     text-align: left;
+    border-bottom: 1px solid var(--lang-bg-color);
   }
 
   .thread-brand-heading {
     align-self: flex-start;
     margin: 0;
+    font-size: 18px;
   }
 
   .thread-sidebar-intro-text {
+    grid-column: 1 / -1;
     line-height: 1.3;
     text-align: left;
     white-space: normal;
   }
 
   .thread-blog-stats {
+    grid-column: 1 / -1;
     gap: 4px;
     line-height: 1.35;
     text-align: left;
@@ -1118,8 +1142,9 @@ body::-webkit-scrollbar {
     order: 2;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
-    gap: 8px;
-    border-bottom: 1px solid var(--lang-bg-color);
+    column-gap: 8px;
+    row-gap: 8px;
+    border-bottom: 0;
     min-height: 0;
     padding-top: 8px;
     padding-bottom: 8px;
@@ -1127,9 +1152,54 @@ body::-webkit-scrollbar {
 
   .thread-search-form {
     grid-column: 1 / -1;
+    align-self: center;
     width: 100%;
     margin: 0;
-    padding-bottom: 6px;
+    padding: 0;
+    border-bottom: 0;
+  }
+
+  .thread-sidebar-intro .thread-search-form {
+    grid-column: 2;
+  }
+
+  .thread-sidebar-intro .thread-search-input {
+    height: 32px;
+    padding: 4px 8px;
+  }
+
+  .thread-sidebar-intro .thread-search-button {
+    padding: 4px 6px;
+  }
+
+  .thread-mobile-update-info {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 6px 0;
+    border-top: 1px solid var(--lang-bg-color);
+    border-bottom: 1px solid var(--lang-bg-color);
+  }
+
+  .thread-mobile-update-info .thread-blog-stat-update-links {
+    flex-direction: row;
+    align-items: baseline;
+  }
+
+  .thread-mobile-update-info .thread-blog-stat-years {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0;
+  }
+
+  .thread-mobile-update-info .thread-blog-stat-links,
+  .thread-mobile-update-info .thread-blog-last-update {
+    display: flex;
+  }
+
+  .thread-mobile-update-info .thread-blog-stat-links {
+    column-gap: 0;
   }
 
   .thread-post-navigation {
@@ -1149,6 +1219,10 @@ body::-webkit-scrollbar {
 
   .thread-post {
     padding: 16px 4px;
+  }
+
+  .thread-not-found #not-found {
+    font-size: 32px;
   }
 
   .thread-folder-index {
